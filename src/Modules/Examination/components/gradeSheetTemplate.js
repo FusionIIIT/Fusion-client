@@ -69,24 +69,26 @@ const GRADE_SHEET_CSS = `
   #course-table col.k1 { width: 13%; } #course-table col.k2 { width: 56%; }
   #course-table col.k3 { width: 12%; } #course-table col.k4 { width: 9%; } #course-table col.k5 { width: 10%; }
   #course-table tr:first-child th { border-top: none; }
-  #course-table td { padding: 1.5pt 3pt; }
+  #course-table td { padding: 1pt 3pt; }
+  /* Grades start at the same point, so B and B+ line up under each other. */
+  #course-table .grade { display: inline-block; min-width: 1.6em; text-align: left; }
 
   #spi-table td { font-size: var(--fs-sm); padding: 1pt 4pt; white-space: nowrap; text-align: center; }
 
   #gp-table col.gp1 { width: 15%; } #gp-table col.gp2 { width: 85%; }
-  #gp-table td { font-size: var(--fs-xs); line-height: 1.2; padding: 1.5pt 5pt; vertical-align: top; }
+  #gp-table td { font-size: var(--fs-xs); line-height: 1.15; padding: 1pt 5pt; vertical-align: top; }
   #gp-table .lbl { font-size: var(--fs-xs); vertical-align: middle; }
 
   #abbr-table col.ab1 { width: 15%; } #abbr-table col.ab2 { width: 85%; }
-  #abbr-table td { font-size: var(--fs-xs); line-height: 1.2; padding: 1.5pt 5pt; vertical-align: top; }
+  #abbr-table td { font-size: var(--fs-xs); line-height: 1.15; padding: 1pt 5pt; vertical-align: top; }
   #abbr-table .lbl { font-size: var(--fs-xs); vertical-align: middle; }
 
   #ss-table col.ss1 { width: 15%; } #ss-table col.ss2 { width: 85%; }
-  #ss-table td { font-size: var(--fs-xs); line-height: 1.2; padding: 1.5pt 5pt; vertical-align: top; }
+  #ss-table td { font-size: var(--fs-xs); line-height: 1.15; padding: 1pt 5pt; vertical-align: top; }
   #ss-table .lbl { font-size: var(--fs-xs); vertical-align: middle; }
 
   #legend-table tr:first-child td { border-top: none; }
-  #legend-table td { font-size: var(--fs-xs); line-height: 1.2; padding: 1.5pt 5pt; vertical-align: top; }
+  #legend-table td { font-size: var(--fs-xs); line-height: 1.15; padding: 1pt 5pt; vertical-align: top; }
 
   .gs-page { break-after: page; page-break-after: always; padding-top: 0; }
   .gs-page:last-child { break-after: auto; page-break-after: auto; }
@@ -101,7 +103,14 @@ export function buildFullGradeSheetHTML(studentInfo, semesters) {
   const minCpi = isBachelor ? "5.0" : "6.5";
   const creditThreshold = isBachelor ? 148 : 48;
 
-  const pages = [semesters];
+  // At most two semesters a page; the PDF step moves the second one on to a
+  // new page if the pair and the legend do not fit together.
+  const SEMESTERS_PER_PAGE = 2;
+  const pages = [];
+  for (let i = 0; i < semesters.length; i += SEMESTERS_PER_PAGE) {
+    pages.push(semesters.slice(i, i + SEMESTERS_PER_PAGE));
+  }
+  if (pages.length === 0) pages.push([]);
 
   const lastSem = semesters[semesters.length - 1];
   const graduated =
@@ -118,7 +127,7 @@ export function buildFullGradeSheetHTML(studentInfo, semesters) {
       <td style="text-align:center;vertical-align:middle;border-right:hidden;${topHide}">${esc(c.code || "")}</td>
       <td style="vertical-align:middle;border-left:hidden;border-right:hidden;${topHide}">${esc(c.name)}</td>
       <td style="text-align:center;vertical-align:middle;border-left:hidden;border-right:hidden;${topHide}">${esc(c.credits)}</td>
-      <td style="text-align:center;vertical-align:middle;border-left:hidden;border-right:hidden;${topHide}">${esc(c.grade)}</td>
+      <td style="text-align:center;vertical-align:middle;border-left:hidden;border-right:hidden;${topHide}"><span class="grade">${esc(c.grade)}</span></td>
       <td style="text-align:center;vertical-align:middle;border-left:hidden;${topHide}">${esc(symbol)}</td>
     </tr>`;
       })
@@ -221,7 +230,7 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
 <colgroup><col class="ab1"><col class="ab2"></colgroup>
 <tr>
   <td class="lbl" style="vertical-align:middle">Abbreviations</td>
-  <td style="padding:3pt 5pt">
+  <td style="padding:2pt 5pt">
     <b>SPI</b>: Semester Performance Index<br>
     <b>CPI</b>: Cumulative Performance Index<br>
     <b>AU</b>: Indicates that the course has been Audited<br>
@@ -234,7 +243,7 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
 <colgroup><col class="ss1"><col class="ss2"></colgroup>
 <tr>
   <td class="lbl" style="vertical-align:middle">Special<br>Symbols</td>
-  <td style="padding:3pt 5pt">
+  <td style="padding:2pt 5pt">
     <b>&#8216;R&#8217;</b> after letter grade indicates that the course has been Repeated<br>
     <b>&#8216;S&#8217;</b> after letter grade indicates that the course has been Substituted
   </td>
@@ -243,44 +252,44 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
 
 <table id="legend-table" style="table-layout:auto;width:100%">
 <tr>
-  <td style="font-size:8pt;padding:3pt 5pt;white-space:nowrap;width:auto;text-align:center;border-right:hidden">&#8226;&nbsp;Medium of instruction is English</td>
-  <td style="font-size:8pt;padding:3pt 5pt;white-space:nowrap;width:auto;text-align:center;border-left:hidden">&#8226;&nbsp;Conversion from CPI to Percentage using (CPI&#215;10) % formula</td>
+  <td style="font-size:8pt;padding:2pt 5pt;white-space:nowrap;width:auto;text-align:center;border-right:hidden">&#8226;&nbsp;Medium of instruction is English</td>
+  <td style="font-size:8pt;padding:2pt 5pt;white-space:nowrap;width:auto;text-align:center;border-left:hidden">&#8226;&nbsp;Conversion from CPI to Percentage using (CPI&#215;10) % formula</td>
 </tr>
 <tr>
   <td style="font-size:8pt;text-align:center;font-weight:bold;border-right:hidden">Minimum Graduating CPI: ${minCpi}</td>
   <td style="font-size:8pt;text-align:center;font-weight:bold;border-left:hidden">Maximum Graduating CPI: 10.0</td>
 </tr>
 <tr class="completion-row">
-  <td colspan="2" style="font-size:9pt;text-align:center;font-weight:bold;padding:4pt 5pt">${esc(completionText)}</td>
+  <td colspan="2" style="font-size:9pt;text-align:center;font-weight:bold;padding:2pt 5pt">${esc(completionText)}</td>
 </tr>
 </table>
 </div>`;
 
   const footerBlockHTML = (pageIdx, pageCount) => `
 <div class="footer-block">
-<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:50pt">
+<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:40pt">
 <tr>
   <td style="border:none;font-size:9pt;text-align:left;width:33%">Academic Office</td>
   <td style="border:none;font-size:9pt;text-align:center;width:34%">Issued on ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</td>
   <td style="border:none;font-size:9pt;text-align:right;width:33%">Assistant/Deputy Registrar</td>
 </tr>
 </table>
-<div class="page-number" style="text-align:center;font-size:9pt;margin-top:calc(1.5cm - 12px)">Page ${pageIdx + 1} of ${pageCount}</div>
+<div class="page-number" style="text-align:center;font-size:9pt;margin-top:16pt">Page ${pageIdx + 1} of ${pageCount}</div>
 </div>`;
 
   const semesterGapHTML = `
 <table class="sem-gap" style="width:100%;border-collapse:collapse;table-layout:fixed">
-<tr><td style="border-left:1pt solid #000;border-right:1pt solid #000;border-top:none;border-bottom:none;height:12pt;padding:0">&nbsp;</td></tr>
+<tr><td style="border-left:1pt solid #000;border-right:1pt solid #000;border-top:none;border-bottom:none;height:8pt;padding:0">&nbsp;</td></tr>
 </table>`;
 
+  // The grading legend sits at the foot of every page, not only the last.
   const pageHTML = (page, pageIdx) => {
-    const isLastPage = pageIdx === pages.length - 1;
     const blocks = page
       .map((sem) => `<div class="sem-block">${semesterBlockHTML(sem)}</div>`)
       .join(semesterGapHTML);
     return `<div class="gs-page">
 ${blocks}
-${isLastPage ? legendBlockHTML() : ""}
+${legendBlockHTML()}
 ${footerBlockHTML(pageIdx, pages.length)}
 </div>`;
   };
