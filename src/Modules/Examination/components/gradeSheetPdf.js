@@ -67,7 +67,8 @@ export async function saveGradeSheetPDF(html, filename) {
             nextPage.className = "gs-page";
             pageDiv.parentNode.insertBefore(nextPage, pageDiv.nextSibling);
             pageDivs.splice(i + 1, 0, nextPage);
-            if (legendBlock) nextPage.appendChild(legendBlock);
+            // Every page carries its own copy of the legend.
+            if (legendBlock) nextPage.appendChild(legendBlock.cloneNode(true));
             if (footerBlock) nextPage.appendChild(footerBlock.cloneNode(true));
           }
 
@@ -100,51 +101,43 @@ export async function saveGradeSheetPDF(html, filename) {
       if (ir2) ir2.style.display = "";
     };
 
-    const allSemBlocks = Array.from(iDoc.querySelectorAll(".sem-block"));
-    allSemBlocks.slice(1).forEach(hideHeaderRows);
+    // Roll No. and name head the first semester of every page only.
+    const headFirstBlockOfEachPage = (pageDivs) => {
+      pageDivs.forEach((pageDiv) => {
+        Array.from(pageDiv.querySelectorAll(":scope > .sem-block")).forEach(
+          (block, idx) => (idx === 0 ? showHeaderRows : hideHeaderRows)(block),
+        );
+      });
+    };
 
+    // Moving a semester to a new page puts the header rows back on it, which
+    // can make that page overflow in turn, so repeat until nothing moves.
     let pageDivs = Array.from(iDoc.querySelectorAll(".gs-page"));
-    pageDivs = shedOverflowingPages(pageDivs);
-
-    pageDivs.slice(1).forEach((pageDiv) => {
-      const firstBlock = pageDiv.querySelector(":scope > .sem-block");
-      if (firstBlock) showHeaderRows(firstBlock);
-    });
-    pageDivs = shedOverflowingPages(pageDivs);
-
-    const completionRows = Array.from(iDoc.querySelectorAll(".completion-row"));
-    const completionText =
-      completionRows[0]?.querySelector("td")?.textContent || "";
-    completionRows.forEach((row) => row.remove());
+    for (let pass = 0; pass < 10; pass += 1) {
+      const before = pageDivs.length;
+      headFirstBlockOfEachPage(pageDivs);
+      pageDivs = shedOverflowingPages(pageDivs);
+      if (pageDivs.length === before) break;
+    }
+    headFirstBlockOfEachPage(pageDivs);
 
     pageDivs = Array.from(iDoc.querySelectorAll(".gs-page"));
-    const lastPageDiv = pageDivs[pageDivs.length - 1];
-    const lastLegendTable = lastPageDiv?.querySelector("#legend-table");
-    if (completionText && lastLegendTable) {
-      const tr = iDoc.createElement("tr");
-      const td = iDoc.createElement("td");
-      td.colSpan = 2;
-      td.style.cssText =
-        "font-size:9pt;text-align:center;font-weight:bold;padding:4pt 5pt";
-      td.textContent = completionText;
-      tr.appendChild(td);
-      lastLegendTable.appendChild(tr);
-    }
 
     pageDivs.forEach((p, idx) => {
       const pnDiv = p.querySelector(".page-number");
       if (pnDiv) pnDiv.textContent = `Page ${idx + 1} of ${pageDivs.length}`;
     });
 
+    // The signatures follow the legend at a fixed gap; any spare height goes
+    // below them, so only the page number sits at the foot of the page.
     pageDivs.forEach((p) => {
-      const footerBlock = p.querySelector(":scope > .footer-block");
-      const signatureTable = footerBlock?.querySelector("table");
-      if (!signatureTable) return;
+      const pageNumber = p.querySelector(":scope > .footer-block .page-number");
+      if (!pageNumber) return;
       const remaining = CONTENT_H_PX - p.scrollHeight;
       if (remaining > 0) {
         const spacer = iDoc.createElement("div");
         spacer.style.height = `${remaining}px`;
-        signatureTable.parentNode.insertBefore(spacer, signatureTable);
+        pageNumber.parentNode.insertBefore(spacer, pageNumber);
       }
     });
 
