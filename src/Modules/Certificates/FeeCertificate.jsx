@@ -403,7 +403,7 @@ export default function FeeCertificate() {
                   </strong>{" "}
                   (Roll No. {preview.student.roll_number}){" "}
                   {preview.student.relation}{" "}
-                  <strong>Mr. {preview.student.father_name}</strong> is a
+                  <strong>MR. {preview.student.father_name}</strong> is a
                   bonafide student of{" "}
                   {ordinalWithSuperscript(preview.student.year_ordinal)} year (
                   {ordinalWithSuperscript(preview.student.semester_ordinal)}{" "}

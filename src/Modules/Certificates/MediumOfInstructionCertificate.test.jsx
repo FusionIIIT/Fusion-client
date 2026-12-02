@@ -9,11 +9,11 @@ import { theme } from "../../ui/theme/theme";
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 const student = (verb) => ({
-  salutation: "Ms.",
-  name: "Asha Rao",
+  salutation: "MS.",
+  name: "ASHA RAO",
   roll_number: "21BCS032",
   relation: "D/o",
-  father_name: "Ravi Rao",
+  father_name: "RAVI RAO",
   year_ordinal: "4th",
   semester_ordinal: "8th",
   programme: "B.Tech",

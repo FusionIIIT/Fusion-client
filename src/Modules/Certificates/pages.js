@@ -49,7 +49,7 @@ export const CERTIFICATE_PAGES = [
   {
     key: "pointerConversionCertificate",
     slug: "pointer-conversion-certificate",
-    title: "Pointer Conversion Certificate",
+    title: "Pointer Conversion",
     icon: "Certificate",
     group: "Certificates",
     roles: ["acadadmin"],
