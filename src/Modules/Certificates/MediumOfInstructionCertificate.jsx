@@ -277,7 +277,7 @@ export default function MediumOfInstructionCertificate() {
                     {preview.student.salutation} {preview.student.name}
                   </strong>{" "}
                   (Roll No. {preview.student.roll_number}),{" "}
-                  {preview.student.relation} Mr. {preview.student.father_name},
+                  {preview.student.relation} MR. {preview.student.father_name},
                   {preview.student.verb || "is"} a student of{" "}
                   {ordinalWithSuperscript(preview.student.year_ordinal)} Year (
                   {ordinalWithSuperscript(preview.student.semester_ordinal)}{" "}

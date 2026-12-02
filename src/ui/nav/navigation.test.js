@@ -172,7 +172,7 @@ describe("buildNavGroups", () => {
             to: "/certificates/medium-of-instruction",
           }),
           expect.objectContaining({
-            label: "Pointer Conversion Certificate",
+            label: "Pointer Conversion",
             to: "/certificates/pointer-conversion-certificate",
           }),
         ],
