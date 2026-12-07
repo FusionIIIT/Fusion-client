@@ -249,6 +249,9 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
               ifsc_code: String(form.ifsc_code || "").toUpperCase(),
             }
           : {}),
+        // the count this form was loaded with: a submit from a stale tab is
+        // refused instead of silently spending the student's last chance
+        ...(form.request ? { submissions: form.submissions ?? 0 } : {}),
       };
       const { data } = await axios.post(profileCompletionSubmitRoute, payload, {
         headers: { Authorization: `Token ${token}` },

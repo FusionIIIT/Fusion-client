@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +23,24 @@ const record = (overrides = {}) => ({
   editable: [],
   ...overrides,
 });
+
+// everything the form requires, as a student who filled it in has it
+const FILLED = {
+  aadhar_number: "123456789012",
+  apaar_id: "123456789012",
+  hindi_name: "आशा राव",
+  phone_number: "9876543210",
+  father_mobile: "9123456789",
+  blood_group: "O+",
+  country: "India",
+  nationality: "Indian",
+  income_group: "General",
+  income: "100000",
+  state: "Madhya Pradesh",
+  address: "Jabalpur",
+  photo: "/photo",
+  signature: "/signature",
+};
 
 const renderWith = async (data) => {
   axios.get.mockResolvedValueOnce({ data: { success: true, data } });
@@ -76,5 +94,15 @@ describe("ProfileCompletionModal", () => {
     expect(
       screen.getByText("You have 1 chance left to update your details."),
     ).toBeTruthy();
+  });
+
+  it("sends the submission count the form was loaded with", async () => {
+    await renderWith(
+      record({ ...FILLED, request: true, chances_left: 1, submissions: 1 }),
+    );
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1].submissions).toBe(1);
   });
 });
