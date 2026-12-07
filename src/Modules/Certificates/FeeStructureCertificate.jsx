@@ -359,7 +359,7 @@ export default function FeeStructureCertificate() {
                 >
                   <strong>Name:</strong>
                   <span className={classes.structureDetailsSpan}>
-                    {preview.student.name}
+                    {preview.student.salutation} {preview.student.name}
                   </span>
                   <strong>Father&apos;s Name:</strong>
                   <span className={classes.structureDetailsSpan}>

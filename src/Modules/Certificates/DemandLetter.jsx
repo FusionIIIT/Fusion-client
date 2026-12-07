@@ -10,6 +10,7 @@ import {
   Group,
   Loader,
   Paper,
+  SegmentedControl,
   Select,
   Stack,
   Text,
@@ -120,6 +121,8 @@ export default function DemandLetter() {
   const [demand, setDemand] = useState(null);
   const [bank, setBank] = useState(null);
   const [dueDate, setDueDate] = useState(null);
+  // Letters may be issued for the academic fee alone, without the mess fee.
+  const [withMess, setWithMess] = useState(true);
   const [certificateMeta, setCertificateMeta] = useState(null);
   const [preview, setPreview] = useState(null);
   const [fetchingStudent, setFetchingStudent] = useState(false);
@@ -134,17 +137,22 @@ export default function DemandLetter() {
     setDemand(null);
     setBank(null);
     setDueDate(null);
+    setWithMess(true);
     setCertificateMeta(null);
     setPreview(null);
   };
 
-  const fetchStudent = async (roll, semester) => {
+  const fetchStudent = async (roll, semester, mess = withMess) => {
     if (!roll || fetchingStudent) return;
     setFetchingStudent(true);
     try {
       const { data } = await axios.get(demandLetterStudentRoute, {
         ...authConfig(),
-        params: { roll_number: roll, semester: semester || undefined },
+        params: {
+          roll_number: roll,
+          semester: semester || undefined,
+          with_mess: mess ? "true" : "false",
+        },
       });
       setSelectedStudent(data.student || null);
       setSemesters(
@@ -175,7 +183,7 @@ export default function DemandLetter() {
     if (!normalizedRollNumber) return;
     clearStudent();
     setRollNumber(normalizedRollNumber);
-    fetchStudent(normalizedRollNumber);
+    fetchStudent(normalizedRollNumber, undefined, true);
   };
 
   const changeSemester = (value) => {
@@ -185,12 +193,20 @@ export default function DemandLetter() {
     fetchStudent(rollNumber, semester);
   };
 
+  const changeMess = (value) => {
+    const mess = value === "with";
+    setWithMess(mess);
+    setPreview(null);
+    fetchStudent(rollNumber, selectedSemester, mess);
+  };
+
   const showPreview = () => {
     if (!selectedStudent || !demand || !dueDate || !certificateMeta) return;
     setPreview({
       student: selectedStudent,
       demand,
       bank,
+      withMess: demand.with_mess !== false,
       selectedSemester,
       academicYearLabel,
       dueDateDisplay: formatDueDate(dueDate),
@@ -208,6 +224,7 @@ export default function DemandLetter() {
           student_id: selectedStudent.student_id,
           semester: selectedSemester,
           due_date: toISODate(dueDate),
+          with_mess: withMess,
         },
         { ...authConfig(), responseType: "blob" },
       );
@@ -321,6 +338,20 @@ export default function DemandLetter() {
                 />
               )}
 
+              {selectedStudent?.is_ready && demand && (
+                <SegmentedControl
+                  fullWidth
+                  aria-label="Mess fee"
+                  value={withMess ? "with" : "without"}
+                  onChange={changeMess}
+                  disabled={fetchingStudent}
+                  data={[
+                    { value: "with", label: "With mess fee" },
+                    { value: "without", label: "Without mess fee" },
+                  ]}
+                />
+              )}
+
               {selectedStudent?.is_ready && (
                 <DatePickerInput
                   label="Fee submission due date"
@@ -415,15 +446,21 @@ export default function DemandLetter() {
                       <td>Amount</td>
                     </tr>
                     <tr>
-                      <td rowSpan={2}>{preview.demand.batch_year}</td>
-                      <td rowSpan={2}>{preview.demand.category_label}</td>
+                      <td rowSpan={preview.withMess ? 2 : 1}>
+                        {preview.demand.batch_year}
+                      </td>
+                      <td rowSpan={preview.withMess ? 2 : 1}>
+                        {preview.demand.category_label}
+                      </td>
                       <td>Academic Fee</td>
                       <td>{preview.demand.academic_fee_display}/-</td>
                     </tr>
-                    <tr>
-                      <td>Mess Fee</td>
-                      <td>{preview.demand.mess_fee_display}/-</td>
-                    </tr>
+                    {preview.withMess && (
+                      <tr>
+                        <td>Mess Fee</td>
+                        <td>{preview.demand.mess_fee_display}/-</td>
+                      </tr>
+                    )}
                     <tr>
                       <td colSpan={3} style={{ textAlign: "right" }}>
                         Total Rs. =
@@ -440,37 +477,39 @@ export default function DemandLetter() {
                   <u>Bank A/c Details for Transferring Fee</u>
                 </p>
                 <div className={classes.bankTables}>
-                  {["academic", "mess"].map((key) => (
-                    <div key={key}>
-                      <p className={classes.bankTableHeading}>
-                        {key === "academic" ? "Academic Fee" : "Mess Fee"}
-                      </p>
-                      <table className={classes.bankTable}>
-                        <tbody>
-                          <tr>
-                            <td>Account Name</td>
-                            <td>{preview.bank[key].name}</td>
-                          </tr>
-                          <tr>
-                            <td>Account Number</td>
-                            <td>{preview.bank[key].number}</td>
-                          </tr>
-                          <tr>
-                            <td>IFSC</td>
-                            <td>{preview.bank[key].ifsc}</td>
-                          </tr>
-                          <tr>
-                            <td>Bank &amp; Branch</td>
-                            <td>{preview.bank[key].bank_branch}</td>
-                          </tr>
-                          <tr>
-                            <td>Account Type</td>
-                            <td>{preview.bank[key].account_type}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  ))}
+                  {(preview.withMess ? ["academic", "mess"] : ["academic"]).map(
+                    (key) => (
+                      <div key={key}>
+                        <p className={classes.bankTableHeading}>
+                          {key === "academic" ? "Academic Fee" : "Mess Fee"}
+                        </p>
+                        <table className={classes.bankTable}>
+                          <tbody>
+                            <tr>
+                              <td>Account Name</td>
+                              <td>{preview.bank[key].name}</td>
+                            </tr>
+                            <tr>
+                              <td>Account Number</td>
+                              <td>{preview.bank[key].number}</td>
+                            </tr>
+                            <tr>
+                              <td>IFSC</td>
+                              <td>{preview.bank[key].ifsc}</td>
+                            </tr>
+                            <tr>
+                              <td>Bank &amp; Branch</td>
+                              <td>{preview.bank[key].bank_branch}</td>
+                            </tr>
+                            <tr>
+                              <td>Account Type</td>
+                              <td>{preview.bank[key].account_type}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    ),
+                  )}
                 </div>
                 <div className={classes.signature}>
                   ({preview.meta.signatory_name})
