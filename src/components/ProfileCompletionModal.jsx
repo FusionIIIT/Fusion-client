@@ -49,6 +49,8 @@ export const chancesLeftText = (n) =>
   `You have ${n} ${n === 1 ? "chance" : "chances"} left to update your details.`;
 
 const HALF = { base: 12, sm: 6 };
+const EARLIEST_BIRTH_DATE = "1950-01-01";
+const today = () => new Date().toISOString().slice(0, 10);
 const THIRD = { base: 12, sm: 6, md: 4 };
 
 function imgSrc(value) {
@@ -189,6 +191,18 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
       !String(form.blood_group_remarks || "").trim()
     )
       e.blood_group_remarks = "Please specify the blood group";
+    if (form.request) {
+      // students with a profile request confirm these two as well
+      if (!form.category) e.category = "Category is required";
+      const dob = String(form.date_of_birth || "");
+      if (!dob) e.date_of_birth = "Date of birth is required";
+      else if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+        dob < EARLIEST_BIRTH_DATE ||
+        dob > today()
+      )
+        e.date_of_birth = "Enter a valid date of birth";
+    }
     if (form.wants_bank_details) {
       [
         ["bank_name", "Bank name"],
@@ -251,7 +265,13 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
           : {}),
         // the count this form was loaded with: a submit from a stale tab is
         // refused instead of silently spending the student's last chance
-        ...(form.request ? { submissions: form.submissions ?? 0 } : {}),
+        ...(form.request
+          ? {
+              category: form.category,
+              date_of_birth: form.date_of_birth,
+              submissions: form.submissions ?? 0,
+            }
+          : {}),
       };
       const { data } = await axios.post(profileCompletionSubmitRoute, payload, {
         headers: { Authorization: `Token ${token}` },
@@ -398,10 +418,10 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
               {form.programme_type === "pg" &&
                 frozen("Specialization", form.specialization)}
               {frozen("Gender", form.gender)}
-              {frozen("Category", form.category)}
+              {!form.request && frozen("Category", form.category)}
               {frozen("Father's Name", form.father_name)}
               {frozen("Mother's Name", form.mother_name)}
-              {frozen("Date of Birth", form.date_of_birth)}
+              {!form.request && frozen("Date of Birth", form.date_of_birth)}
               {frozen("Admission Mode", form.admission_mode)}
             </Section>
 
@@ -409,6 +429,33 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
               icon={<IdentificationCard size={18} />}
               title="Identity & documents"
             >
+              {form.request && (
+                <>
+                  <Grid.Col span={HALF}>
+                    <Select
+                      label="Category"
+                      placeholder="Select category"
+                      data={STUDENT_FIELDS_CONFIG.category.options}
+                      value={form.category || null}
+                      onChange={(v) => set("category", v)}
+                      required
+                      error={errors.category}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={HALF}>
+                    <TextInput
+                      type="date"
+                      label="Date of Birth"
+                      value={form.date_of_birth || ""}
+                      onChange={(e) => set("date_of_birth", e.target.value)}
+                      min={EARLIEST_BIRTH_DATE}
+                      max={today()}
+                      required
+                      error={errors.date_of_birth}
+                    />
+                  </Grid.Col>
+                </>
+              )}
               <Grid.Col span={HALF}>
                 <TextInput
                   label="Aadhaar No."

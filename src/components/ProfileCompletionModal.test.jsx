@@ -40,6 +40,8 @@ const FILLED = {
   address: "Jabalpur",
   photo: "/photo",
   signature: "/signature",
+  category: "OBC",
+  date_of_birth: "2005-01-01",
 };
 
 const renderWith = async (data) => {
@@ -104,5 +106,54 @@ describe("ProfileCompletionModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
     await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
     expect(axios.post.mock.calls[0][1].submissions).toBe(1);
+  });
+
+  it("lets request students change category and date of birth", async () => {
+    await renderWith(
+      record({
+        ...FILLED,
+        request: true,
+        chances_left: 2,
+        submissions: 0,
+        category: "OBC",
+        date_of_birth: "2005-01-01",
+      }),
+    );
+    expect(
+      screen.getByDisplayValue("Other Backward Class (Non-Creamy Layer)"),
+    ).toBeTruthy();
+    const dob = screen.getByLabelText(/Date of Birth/);
+    expect(dob.readOnly).toBe(false);
+    fireEvent.change(dob, { target: { value: "2004-03-15" } });
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1]).toMatchObject({
+      category: "OBC",
+      date_of_birth: "2004-03-15",
+    });
+  });
+
+  it("asks request students for a past date of birth", async () => {
+    await renderWith(
+      record({ ...FILLED, request: true, chances_left: 2, date_of_birth: "" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(await screen.findByText("Date of birth is required")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Date of Birth/), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(await screen.findByText("Enter a valid date of birth")).toBeTruthy();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("keeps category and date of birth read-only without a request", async () => {
+    await renderWith(
+      record({ ...FILLED, category: "OBC", date_of_birth: "2005-01-01" }),
+    );
+    expect(screen.getByLabelText("Category").readOnly).toBe(true);
+    expect(screen.getByLabelText("Category").value).toBe("OBC");
+    expect(screen.getByLabelText("Date of Birth").readOnly).toBe(true);
   });
 });
