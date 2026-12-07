@@ -66,6 +66,8 @@ describe("ProfileCompletionModal", () => {
   beforeEach(() => {
     axios.get.mockReset();
     axios.post.mockReset();
+    // jsdom has no scrollIntoView, which the Select dropdown calls.
+    Element.prototype.scrollIntoView = vi.fn();
   });
 
   it("shows the official documents note", async () => {
