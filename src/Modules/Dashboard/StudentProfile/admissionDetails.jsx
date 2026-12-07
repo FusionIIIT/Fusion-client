@@ -48,6 +48,7 @@ const TEXT = PropTypes.oneOfType([PropTypes.string, PropTypes.number]);
 
 export const RECORD_SHAPE = PropTypes.shape({
   editable: PropTypes.arrayOf(PropTypes.string),
+  request: PropTypes.bool,
   programme_type: PropTypes.string,
   roll_number: TEXT,
   name: PropTypes.string,
@@ -308,6 +309,10 @@ export default function AdmissionDetails({ record, email, onSaved }) {
     return <ReadOnlyValue>{show(record[row.key])}</ReadOnlyValue>;
   };
 
+  // A student asked to update changes these details only through the
+  // profile form, which counts as one of their chances.
+  const lockedForRequest = Boolean(record.request);
+
   const actions = editing ? (
     <Group gap="xs" wrap="nowrap">
       <Button
@@ -347,7 +352,7 @@ export default function AdmissionDetails({ record, email, onSaved }) {
           icon={section.icon}
           title={section.title}
           description={section.description}
-          action={index === 0 ? actions : null}
+          action={index === 0 && !lockedForRequest ? actions : null}
         >
           <Grid gutter="md">
             {visibleRows(section.rows).map((row) => (
@@ -364,19 +369,24 @@ export default function AdmissionDetails({ record, email, onSaved }) {
         title="Signature"
         description={`PNG or JPEG, up to ${SIGNATURE_MAX_KB} KB`}
         action={
-          <FileButton onChange={uploadSignature} accept="image/png,image/jpeg">
-            {({ onClick }) => (
-              <Button
-                onClick={onClick}
-                size="xs"
-                variant="light"
-                leftSection={<Upload size={14} />}
-                loading={signing}
-              >
-                {record.signature ? "Replace" : "Upload"}
-              </Button>
-            )}
-          </FileButton>
+          lockedForRequest ? null : (
+            <FileButton
+              onChange={uploadSignature}
+              accept="image/png,image/jpeg"
+            >
+              {({ onClick }) => (
+                <Button
+                  onClick={onClick}
+                  size="xs"
+                  variant="light"
+                  leftSection={<Upload size={14} />}
+                  loading={signing}
+                >
+                  {record.signature ? "Replace" : "Upload"}
+                </Button>
+              )}
+            </FileButton>
+          )
         }
       >
         {record.signature ? (
