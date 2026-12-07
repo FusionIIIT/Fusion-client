@@ -23,6 +23,7 @@ import {
 import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
+  Bank,
   IdentificationCard,
   Info,
   MapPin,
@@ -30,6 +31,7 @@ import {
   ShieldCheck,
   Upload,
   UsersThree,
+  Warning,
 } from "@phosphor-icons/react";
 import { setMustCompleteProfile } from "../redux/userslice";
 import {
@@ -39,6 +41,12 @@ import {
 } from "../routes/globalRoutes";
 import { STUDENT_FIELDS_CONFIG } from "../Modules/Program_curriculum/Acad_admin/AdminUpcomingBatchesConstants";
 import HindiKeyboard from "../Modules/Program_curriculum/Acad_admin/components/HindiKeyboard";
+
+const OFFICIAL_DOCUMENTS_NOTE =
+  "Make sure every detail matches your official documents, especially your Class X / XII marksheet or grade sheet (or another official document).";
+
+export const chancesLeftText = (n) =>
+  `You have ${n} ${n === 1 ? "chance" : "chances"} left to update your details.`;
 
 const HALF = { base: 12, sm: 6 };
 const THIRD = { base: 12, sm: 6, md: 4 };
@@ -70,8 +78,12 @@ Section.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-function ProfileCompletionModal() {
+// "complete": the forced first-login popup (cannot be closed).
+// "update": the same form reopened from the profile page for a student who
+// still has a chance left; it can be closed and reports back on success.
+function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
   const dispatch = useDispatch();
+  const isUpdate = mode === "update";
   const isMobile = useMediaQuery("(max-width: 768px)");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -177,6 +189,22 @@ function ProfileCompletionModal() {
       !String(form.blood_group_remarks || "").trim()
     )
       e.blood_group_remarks = "Please specify the blood group";
+    if (form.wants_bank_details) {
+      [
+        ["bank_name", "Bank name"],
+        ["bank_account_no", "Account number"],
+        ["ifsc_code", "IFSC"],
+      ].forEach(([f, label]) => {
+        if (!String(form[f] || "").trim()) e[f] = `${label} is required`;
+      });
+      if (form.bank_account_no && !/^\d{9,18}$/.test(form.bank_account_no))
+        e.bank_account_no = "Account number must be 9 to 18 digits";
+      if (
+        form.ifsc_code &&
+        !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(form.ifsc_code).toUpperCase())
+      )
+        e.ifsc_code = "IFSC must be 11 characters, like SBIN0001234";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -214,17 +242,27 @@ function ProfileCompletionModal() {
         income: form.income,
         state: form.state,
         address: form.address,
+        ...(form.wants_bank_details
+          ? {
+              bank_name: form.bank_name,
+              bank_account_no: form.bank_account_no,
+              ifsc_code: String(form.ifsc_code || "").toUpperCase(),
+            }
+          : {}),
       };
       const { data } = await axios.post(profileCompletionSubmitRoute, payload, {
         headers: { Authorization: `Token ${token}` },
       });
       if (data.success) {
         notifications.show({
-          title: "Profile completed",
-          message: "Thank you! You can now use the portal.",
+          title: isUpdate ? "Details updated" : "Profile completed",
+          message: isUpdate
+            ? "Your details have been saved."
+            : "Thank you! You can now use the portal.",
           color: "green",
         });
-        dispatch(setMustCompleteProfile(false));
+        if (isUpdate) onSubmitted?.();
+        else dispatch(setMustCompleteProfile(false));
       }
     } catch (error) {
       if (error.response?.data?.errors) setErrors(error.response.data.errors);
@@ -273,10 +311,10 @@ function ProfileCompletionModal() {
   return (
     <Modal
       opened
-      onClose={() => {}}
-      withCloseButton={false}
+      onClose={isUpdate ? onClose : () => {}}
+      withCloseButton={isUpdate}
       closeOnClickOutside={false}
-      closeOnEscape={false}
+      closeOnEscape={isUpdate}
       fullScreen={isMobile}
       size="62rem"
       centered
@@ -306,11 +344,12 @@ function ProfileCompletionModal() {
               </ThemeIcon>
               <div>
                 <Text fw={700} size="xl">
-                  Complete your profile
+                  {isUpdate ? "Update your details" : "Complete your profile"}
                 </Text>
                 <Text size="sm" c="blue.1">
-                  One-time setup — verify your details and fill the required
-                  fields to access the portal.
+                  {isUpdate
+                    ? "Correct your details and submit. This uses one of your chances."
+                    : "Verify your details and fill the required fields to access the portal."}
                 </Text>
               </div>
             </Group>
@@ -329,6 +368,21 @@ function ProfileCompletionModal() {
               </Text>{" "}
               are required. Your existing details are pre-filled where
               available.
+            </Alert>
+            <Alert
+              variant="light"
+              color="orange"
+              icon={<Warning size={18} />}
+              radius="md"
+            >
+              <Text size="sm" fw={600}>
+                {OFFICIAL_DOCUMENTS_NOTE}
+              </Text>
+              {form.request && (
+                <Text size="sm" mt={4}>
+                  {chancesLeftText(form.chances_left)}
+                </Text>
+              )}
             </Alert>
 
             <Section
@@ -586,6 +640,45 @@ function ProfileCompletionModal() {
                 />
               </Grid.Col>
             </Section>
+
+            {form.wants_bank_details && (
+              <Section icon={<Bank size={18} />} title="Bank details (stipend)">
+                <Grid.Col span={THIRD}>
+                  <TextInput
+                    label="Bank name"
+                    value={form.bank_name || ""}
+                    onChange={(e) => set("bank_name", e.target.value)}
+                    required
+                    error={errors.bank_name}
+                  />
+                </Grid.Col>
+                <Grid.Col span={THIRD}>
+                  <TextInput
+                    label="Account number"
+                    value={form.bank_account_no || ""}
+                    onChange={(e) =>
+                      set("bank_account_no", e.target.value.replace(/\D/g, ""))
+                    }
+                    maxLength={18}
+                    required
+                    error={errors.bank_account_no}
+                  />
+                </Grid.Col>
+                <Grid.Col span={THIRD}>
+                  <TextInput
+                    label="IFSC"
+                    placeholder="e.g. SBIN0001234"
+                    value={form.ifsc_code || ""}
+                    onChange={(e) =>
+                      set("ifsc_code", e.target.value.toUpperCase())
+                    }
+                    maxLength={11}
+                    required
+                    error={errors.ifsc_code}
+                  />
+                </Grid.Col>
+              </Section>
+            )}
           </Stack>
 
           {/* Sticky submit bar */}
@@ -605,7 +698,7 @@ function ProfileCompletionModal() {
                 size="md"
                 fullWidth={isMobile}
               >
-                Submit &amp; Continue
+                {isUpdate ? "Submit changes" : "Submit & Continue"}
               </Button>
             </Group>
           </Box>
@@ -614,5 +707,17 @@ function ProfileCompletionModal() {
     </Modal>
   );
 }
+
+ProfileCompletionModal.propTypes = {
+  mode: PropTypes.oneOf(["complete", "update"]),
+  onClose: PropTypes.func,
+  onSubmitted: PropTypes.func,
+};
+
+ProfileCompletionModal.defaultProps = {
+  mode: "complete",
+  onClose: undefined,
+  onSubmitted: undefined,
+};
 
 export default ProfileCompletionModal;
