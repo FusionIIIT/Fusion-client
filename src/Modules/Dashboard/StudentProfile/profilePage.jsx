@@ -1,7 +1,9 @@
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
+  Button,
   Card,
   Center,
   FileButton,
@@ -14,7 +16,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { Camera } from "@phosphor-icons/react";
+import { Camera, PencilSimple, Warning } from "@phosphor-icons/react";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import PropTypes from "prop-types";
@@ -35,6 +37,12 @@ import {
 } from "../../../routes/globalRoutes";
 import { setProfilePhoto } from "../../../redux/userslice";
 import { isLockedStatus } from "../../../ui/nav/roles";
+import ProfileCompletionModal, {
+  chancesLeftText,
+} from "../../../components/ProfileCompletionModal";
+
+const NO_CHANCES_LEFT =
+  "No chances left — contact the academic office to correct your details.";
 
 const PHOTO_MAX_KB = 200;
 
@@ -174,6 +182,23 @@ function Profile() {
   const [photo, setPhoto] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [updating, setUpdating] = useState(false);
+
+  // Older batches have no admission record; the page simply shows less.
+  const loadRecord = async (token) => {
+    try {
+      const { data } = await axios.get(profileCompletionRoute, {
+        headers: { Authorization: `Token ${token}` },
+      });
+      if (data?.success) {
+        setRecord(data.data);
+        setPhoto(data.data.photo || "");
+        dispatch(setProfilePhoto(data.data.photo || ""));
+      }
+    } catch {
+      setRecord(null);
+    }
+  };
 
   useEffect(() => {
     async function fetchProfile() {
@@ -190,21 +215,10 @@ function Profile() {
       } finally {
         setLoading(false);
       }
-      // Older batches have no admission record; the page simply shows less.
-      try {
-        const { data } = await axios.get(profileCompletionRoute, {
-          headers: { Authorization: `Token ${token}` },
-        });
-        if (data?.success) {
-          setRecord(data.data);
-          setPhoto(data.data.photo || "");
-          dispatch(setProfilePhoto(data.data.photo || ""));
-        }
-      } catch {
-        setRecord(null);
-      }
+      await loadRecord(token);
     }
     fetchProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
 
   if (loading)
@@ -217,12 +231,15 @@ function Profile() {
 
   const isStudent = profileData?.profile?.user_type === "student";
 
-  const changePhoto = record
-    ? (next) => {
-        setPhoto(next);
-        dispatch(setProfilePhoto(next));
-      }
-    : null;
+  // A student asked to update changes the photo only through the form,
+  // which counts as one of their chances.
+  const changePhoto =
+    record && !record.request
+      ? (next) => {
+          setPhoto(next);
+          dispatch(setProfilePhoto(next));
+        }
+      : null;
 
   // Only PG and PhD students are paid a stipend, so only they are asked for
   // an account.
@@ -284,8 +301,45 @@ function Profile() {
         />,
       ];
 
+  const request = editable && record?.request ? record : null;
+
   return (
     <Stack>
+      {request && (
+        <Alert
+          variant="light"
+          color={request.chances_left > 0 ? "blue" : "gray"}
+          icon={<Warning size={18} />}
+          radius="md"
+        >
+          <Group justify="space-between" wrap="wrap" gap="sm">
+            <Text size="sm">
+              {request.chances_left > 0
+                ? chancesLeftText(request.chances_left)
+                : NO_CHANCES_LEFT}
+            </Text>
+            {request.chances_left > 0 && (
+              <Button
+                size="xs"
+                leftSection={<PencilSimple size={14} />}
+                onClick={() => setUpdating(true)}
+              >
+                Update details
+              </Button>
+            )}
+          </Group>
+        </Alert>
+      )}
+      {updating && (
+        <ProfileCompletionModal
+          mode="update"
+          onClose={() => setUpdating(false)}
+          onSubmitted={() => {
+            setUpdating(false);
+            loadRecord(localStorage.getItem("authToken"));
+          }}
+        />
+      )}
       <PageTabs
         value={activeTab}
         onChange={setActiveTab}

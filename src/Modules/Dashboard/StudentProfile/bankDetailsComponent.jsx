@@ -46,6 +46,9 @@ export default function BankDetailsComponent({ record, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   const value = (key) => (key in form ? form[key] : (record?.[key] ?? ""));
+  // Read-only when the bank details are changed through the profile form
+  // instead (a student asked to update their profile).
+  const canEdit = (record?.editable || []).includes("bank_name");
 
   const cancel = () => {
     setForm({});
@@ -122,7 +125,7 @@ export default function BankDetailsComponent({ record, onSaved }) {
         icon={<Bank size={18} />}
         title="Bank Details"
         description="Used for stipend and reimbursement payments"
-        action={actions}
+        action={canEdit ? actions : null}
       >
         <Grid gutter="md">
           {FIELDS.map((field) => (
@@ -171,6 +174,7 @@ BankDetailsComponent.propTypes = {
     bank_name: PropTypes.string,
     bank_account_no: PropTypes.string,
     ifsc_code: PropTypes.string,
+    editable: PropTypes.arrayOf(PropTypes.string),
   }),
   onSaved: PropTypes.func.isRequired,
 };
