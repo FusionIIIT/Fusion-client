@@ -79,8 +79,10 @@ export function Layout({ children = null }) {
       .catch(() => dispatch(setProgrammeType("UG")));
   }, [dispatch, role, programmeType]);
 
+  // Every student has a status, whichever role they act in (a student who is
+  // also acadadmin still has their own photo).
   useEffect(() => {
-    if (role !== "student" || profilePhoto) return;
+    if (!studentStatus || profilePhoto) return;
     const token = localStorage.getItem("authToken");
     if (!token) return;
     axios
@@ -91,7 +93,7 @@ export function Layout({ children = null }) {
         if (data?.data?.photo) dispatch(setProfilePhoto(data.data.photo));
       })
       .catch(() => {});
-  }, [dispatch, role, profilePhoto]);
+  }, [dispatch, studentStatus, profilePhoto]);
 
   const navGroups = useMemo(
     () =>
