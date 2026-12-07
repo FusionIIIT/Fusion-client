@@ -42,6 +42,13 @@ const FILLED = {
   signature: "/signature",
   category: "OBC",
   date_of_birth: "2005-01-01",
+  pwd: "NO",
+};
+
+const PWD_LABEL = /^PWD( \*)?$/;
+const pick = async (label, option) => {
+  fireEvent.click(screen.getByRole("textbox", { name: label }));
+  fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 
 const renderWith = async (data, mode = "complete") => {
@@ -211,6 +218,72 @@ describe("ProfileCompletionModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
     await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
     expect(axios.post.mock.calls[0][1].category).toBe("SC");
+  });
+
+  it("lets request students give PWD and its category", async () => {
+    await renderWith(record({ ...FILLED, request: true, chances_left: 2 }));
+    expect(screen.queryByRole("textbox", { name: /PWD category/ })).toBeNull();
+    await pick(PWD_LABEL, "Yes");
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(await screen.findByText("PWD category is required")).toBeTruthy();
+    await pick(/PWD category/, "Any other (remarks)");
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(
+      await screen.findByText("Please describe the disability"),
+    ).toBeTruthy();
+    expect(axios.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/PWD remarks/), {
+      target: { value: "Low vision in one eye" },
+    });
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1]).toMatchObject({
+      pwd: "YES",
+      pwd_category: "Any other (remarks)",
+      pwd_category_remarks: "Low vision in one eye",
+    });
+  });
+
+  it("drops the PWD category when PWD is No", async () => {
+    await renderWith(
+      record({
+        ...FILLED,
+        request: true,
+        chances_left: 2,
+        pwd: "YES",
+        pwd_category: "Locomotor Disability",
+      }),
+    );
+    await pick(PWD_LABEL, "No");
+    expect(screen.queryByRole("textbox", { name: /PWD category/ })).toBeNull();
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1]).toMatchObject({
+      pwd: "NO",
+      pwd_category: "",
+      pwd_category_remarks: "",
+    });
+  });
+
+  it("shows PWD read-only without a request", async () => {
+    await renderWith(
+      record({
+        ...FILLED,
+        pwd: "YES",
+        pwd_category: "Locomotor Disability",
+      }),
+    );
+    expect(screen.getByLabelText("PWD").readOnly).toBe(true);
+    expect(screen.getByLabelText("PWD").value).toBe("Yes");
+    expect(screen.getByLabelText("PWD category").value).toBe(
+      "Locomotor Disability",
+    );
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1].pwd).toBeUndefined();
   });
 
   it("warns that the update is the last chance", async () => {

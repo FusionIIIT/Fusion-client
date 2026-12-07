@@ -66,6 +66,20 @@ const localDateYearsAgo = (years) => {
 };
 const THIRD = { base: 12, sm: 6, md: 4 };
 
+const PWD_OTHER = "Any other (remarks)";
+const PWD_LABELS = { YES: "Yes", NO: "No" };
+
+// The category and remarks go only with a Yes, and only remarks for "Any other".
+const pwdPayload = ({ pwd, pwd_category, pwd_category_remarks }) => {
+  const yes = pwd === "YES";
+  return {
+    pwd,
+    pwd_category: yes ? pwd_category || "" : "",
+    pwd_category_remarks:
+      yes && pwd_category === PWD_OTHER ? pwd_category_remarks || "" : "",
+  };
+};
+
 function imgSrc(value) {
   if (!value) return "";
   return value.startsWith("data:") ? value : `${host}${value}`;
@@ -227,6 +241,15 @@ function ProfileCompletionModal({
         dob > localDateYearsAgo(AGE_RANGE[0])
       )
         e.date_of_birth = INVALID_BIRTH_DATE;
+      if (!form.pwd) e.pwd = "PWD is required";
+      if (form.pwd === "YES") {
+        if (!form.pwd_category) e.pwd_category = "PWD category is required";
+        else if (
+          form.pwd_category === PWD_OTHER &&
+          !String(form.pwd_category_remarks || "").trim()
+        )
+          e.pwd_category_remarks = "Please describe the disability";
+      }
     }
     if (form.wants_bank_details) {
       [
@@ -294,6 +317,7 @@ function ProfileCompletionModal({
           ? {
               category: form.category,
               date_of_birth: form.date_of_birth,
+              ...pwdPayload(form),
               submissions: form.submissions ?? 0,
             }
           : {}),
@@ -457,6 +481,14 @@ function ProfileCompletionModal({
               {frozen("Father's Name", form.father_name)}
               {frozen("Mother's Name", form.mother_name)}
               {!form.request && frozen("Date of Birth", form.date_of_birth)}
+              {!form.request && frozen("PWD", PWD_LABELS[form.pwd] || "No")}
+              {!form.request &&
+                form.pwd === "YES" &&
+                frozen("PWD category", form.pwd_category)}
+              {!form.request &&
+                form.pwd === "YES" &&
+                form.pwd_category === PWD_OTHER &&
+                frozen("PWD remarks", form.pwd_category_remarks)}
               {frozen("Admission Mode", form.admission_mode)}
             </Section>
 
@@ -490,6 +522,44 @@ function ProfileCompletionModal({
                       error={errors.date_of_birth}
                     />
                   </Grid.Col>
+                  <Grid.Col span={HALF}>
+                    <Select
+                      label="PWD"
+                      description="Person with disability"
+                      data={STUDENT_FIELDS_CONFIG.pwd.options}
+                      value={form.pwd || null}
+                      onChange={(v) => set("pwd", v)}
+                      required
+                      error={errors.pwd}
+                    />
+                  </Grid.Col>
+                  {form.pwd === "YES" && (
+                    <Grid.Col span={HALF}>
+                      <Select
+                        label="PWD category"
+                        placeholder="Select PWD category"
+                        data={STUDENT_FIELDS_CONFIG.pwdCategory.options}
+                        value={form.pwd_category || null}
+                        onChange={(v) => set("pwd_category", v)}
+                        required
+                        error={errors.pwd_category}
+                      />
+                    </Grid.Col>
+                  )}
+                  {form.pwd === "YES" && form.pwd_category === PWD_OTHER && (
+                    <Grid.Col span={12}>
+                      <TextInput
+                        label="PWD remarks"
+                        placeholder="Describe the disability"
+                        value={form.pwd_category_remarks || ""}
+                        onChange={(e) =>
+                          set("pwd_category_remarks", e.target.value)
+                        }
+                        required
+                        error={errors.pwd_category_remarks}
+                      />
+                    </Grid.Col>
+                  )}
                 </>
               )}
               <Grid.Col span={HALF}>
