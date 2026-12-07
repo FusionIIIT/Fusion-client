@@ -49,8 +49,21 @@ export const chancesLeftText = (n) =>
   `You have ${n} ${n === 1 ? "chance" : "chances"} left to update your details.`;
 
 const HALF = { base: 12, sm: 6 };
-const EARLIEST_BIRTH_DATE = "1950-01-01";
-const today = () => new Date().toISOString().slice(0, 10);
+// a student's age, in years, that a date of birth has to give (as the server)
+const AGE_RANGE = [15, 70];
+const INVALID_BIRTH_DATE = `Enter a valid date of birth (age ${AGE_RANGE[0]} to ${AGE_RANGE[1]})`;
+const LAST_CHANCE =
+  "This is your last chance: your details lock after you submit.";
+const NO_CHANCES_LEFT =
+  "No chances left — contact the academic office to correct your details.";
+
+// YYYY-MM-DD of the local calendar day `years` years ago
+const localDateYearsAgo = (years) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - years);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 const THIRD = { base: 12, sm: 6, md: 4 };
 
 function imgSrc(value) {
@@ -83,7 +96,11 @@ Section.propTypes = {
 // "complete": the forced first-login popup (cannot be closed).
 // "update": the same form reopened from the profile page for a student who
 // still has a chance left; it can be closed and reports back on success.
-function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
+function ProfileCompletionModal({
+  mode = "complete",
+  onClose = undefined,
+  onSubmitted = undefined,
+}) {
   const dispatch = useDispatch();
   const isUpdate = mode === "update";
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -184,6 +201,14 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
     const phone = String(form.phone_number || "").trim();
     if (phone && (phone === father || phone === mother))
       e.phone_number = "Your mobile must not match a parent's mobile";
+    [
+      ["phone_number", phone, "Mobile number"],
+      ["father_mobile", father, "Father's mobile"],
+      ["mother_mobile", mother, "Mother's mobile"],
+    ].forEach(([f, value, label]) => {
+      if (value && !/^\d{10}$/.test(value))
+        e[f] = `${label} must be exactly 10 digits`;
+    });
     if (form.income && Number.isNaN(Number(form.income)))
       e.income = "Income must be a valid number";
     if (
@@ -198,10 +223,10 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
       if (!dob) e.date_of_birth = "Date of birth is required";
       else if (
         !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
-        dob < EARLIEST_BIRTH_DATE ||
-        dob > today()
+        dob < localDateYearsAgo(AGE_RANGE[1]) ||
+        dob > localDateYearsAgo(AGE_RANGE[0])
       )
-        e.date_of_birth = "Enter a valid date of birth";
+        e.date_of_birth = INVALID_BIRTH_DATE;
     }
     if (form.wants_bank_details) {
       [
@@ -406,6 +431,16 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
                   {chancesLeftText(form.chances_left)}
                 </Text>
               )}
+              {isUpdate && form.request && form.chances_left === 1 && (
+                <Text size="sm" mt={4} fw={600}>
+                  {LAST_CHANCE}
+                </Text>
+              )}
+              {form.request && form.chances_left === 0 && (
+                <Text size="sm" mt={4} fw={600}>
+                  {NO_CHANCES_LEFT}
+                </Text>
+              )}
             </Alert>
 
             <Section
@@ -448,8 +483,9 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
                       label="Date of Birth"
                       value={form.date_of_birth || ""}
                       onChange={(e) => set("date_of_birth", e.target.value)}
-                      min={EARLIEST_BIRTH_DATE}
-                      max={today()}
+                      description={`Age ${AGE_RANGE[0]} to ${AGE_RANGE[1]}`}
+                      min={localDateYearsAgo(AGE_RANGE[1])}
+                      max={localDateYearsAgo(AGE_RANGE[0])}
                       required
                       error={errors.date_of_birth}
                     />
@@ -558,6 +594,7 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
                   label="Mother's Mobile"
                   value={form.mother_mobile || ""}
                   onChange={(e) => set("mother_mobile", e.target.value)}
+                  error={errors.mother_mobile}
                 />
               </Grid.Col>
               <Grid.Col span={HALF}>
@@ -705,6 +742,7 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
                 <Grid.Col span={THIRD}>
                   <TextInput
                     label="Account number"
+                    inputMode="numeric"
                     value={form.bank_account_no || ""}
                     onChange={(e) =>
                       set("bank_account_no", e.target.value.replace(/\D/g, ""))
@@ -745,6 +783,7 @@ function ProfileCompletionModal({ mode, onClose, onSubmitted }) {
               <Button
                 onClick={handleSubmit}
                 loading={saving}
+                disabled={Boolean(form.request) && form.chances_left === 0}
                 size="md"
                 fullWidth={isMobile}
               >
@@ -762,12 +801,6 @@ ProfileCompletionModal.propTypes = {
   mode: PropTypes.oneOf(["complete", "update"]),
   onClose: PropTypes.func,
   onSubmitted: PropTypes.func,
-};
-
-ProfileCompletionModal.defaultProps = {
-  mode: "complete",
-  onClose: undefined,
-  onSubmitted: undefined,
 };
 
 export default ProfileCompletionModal;

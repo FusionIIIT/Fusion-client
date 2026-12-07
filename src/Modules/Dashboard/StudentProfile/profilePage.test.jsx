@@ -24,7 +24,12 @@ vi.mock("react-redux", () => ({
 }));
 // The form itself is tested on its own; here only that the page opens it.
 vi.mock("../../../components/ProfileCompletionModal", () => ({
-  default: ({ mode }) => <div>profile form ({mode})</div>,
+  // eslint-disable-next-line react/prop-types
+  default: ({ mode, onSubmitted }) => (
+    <button type="button" onClick={onSubmitted}>
+      profile form ({mode})
+    </button>
+  ),
   chancesLeftText: (n) =>
     `You have ${n} ${n === 1 ? "chance" : "chances"} left to update your details.`,
 }));
@@ -80,6 +85,17 @@ describe("Profile page for a profile update request", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Update details" }));
     expect(screen.getByText("profile form (update)")).toBeInTheDocument();
+  });
+
+  it("reloads the record after the update is submitted", async () => {
+    await showPage({ ...RECORD, request: true, chances_left: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Update details" }));
+    const loads = () =>
+      axios.get.mock.calls.filter(([url]) => url === profileCompletionRoute)
+        .length;
+    const before = loads();
+    fireEvent.click(screen.getByText("profile form (update)"));
+    await waitFor(() => expect(loads()).toBe(before + 1));
   });
 
   it("says the details are locked when no chance is left", async () => {

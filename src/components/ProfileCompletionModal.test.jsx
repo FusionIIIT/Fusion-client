@@ -44,14 +44,22 @@ const FILLED = {
   date_of_birth: "2005-01-01",
 };
 
-const renderWith = async (data) => {
+const renderWith = async (data, mode = "complete") => {
   axios.get.mockResolvedValueOnce({ data: { success: true, data } });
   render(
     <MantineProvider theme={theme}>
-      <ProfileCompletionModal />
+      <ProfileCompletionModal mode={mode} />
     </MantineProvider>,
   );
-  await screen.findByText("Complete your profile");
+  await screen.findByText(
+    mode === "update" ? "Update your details" : "Complete your profile",
+  );
+};
+
+const yearsAgo = (n) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - n);
+  return d.toISOString().slice(0, 10);
 };
 
 describe("ProfileCompletionModal", () => {
@@ -144,7 +152,9 @@ describe("ProfileCompletionModal", () => {
       target: { value: "2099-01-01" },
     });
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
-    expect(await screen.findByText("Enter a valid date of birth")).toBeTruthy();
+    expect(
+      await screen.findByText("Enter a valid date of birth (age 15 to 70)"),
+    ).toBeTruthy();
     expect(axios.post).not.toHaveBeenCalled();
   });
 
@@ -155,5 +165,80 @@ describe("ProfileCompletionModal", () => {
     expect(screen.getByLabelText("Category").readOnly).toBe(true);
     expect(screen.getByLabelText("Category").value).toBe("OBC");
     expect(screen.getByLabelText("Date of Birth").readOnly).toBe(true);
+  });
+
+  it("asks for an age of 15 to 70", async () => {
+    await renderWith(record({ ...FILLED, request: true, chances_left: 2 }));
+    fireEvent.change(screen.getByLabelText(/Date of Birth/), {
+      target: { value: yearsAgo(5) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(
+      await screen.findByText("Enter a valid date of birth (age 15 to 70)"),
+    ).toBeTruthy();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("asks for 10-digit mobile numbers", async () => {
+    await renderWith(
+      record({
+        ...FILLED,
+        phone_number: "+91 98765 43210",
+        mother_mobile: "98765",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    expect(
+      await screen.findByText("Mobile number must be exactly 10 digits"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Mother's mobile must be exactly 10 digits"),
+    ).toBeTruthy();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("sends the category the student picks", async () => {
+    await renderWith(record({ ...FILLED, request: true, chances_left: 2 }));
+    fireEvent.click(
+      screen.getByDisplayValue("Other Backward Class (Non-Creamy Layer)"),
+    );
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Scheduled Caste" }),
+    );
+    axios.post.mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(axios.post.mock.calls[0][1].category).toBe("SC");
+  });
+
+  it("warns that the update is the last chance", async () => {
+    await renderWith(
+      record({ ...FILLED, request: true, chances_left: 1 }),
+      "update",
+    );
+    expect(
+      screen.getByText(
+        "This is your last chance: your details lock after you submit.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not submit when no chance is left", async () => {
+    await renderWith(
+      record({ ...FILLED, request: true, chances_left: 0 }),
+      "update",
+    );
+    expect(
+      screen.getByRole("button", { name: /submit changes/i }),
+    ).toBeDisabled();
+  });
+
+  it("opens the number keypad for the account number", async () => {
+    await renderWith(
+      record({ programme_type: "pg", wants_bank_details: true }),
+    );
+    expect(
+      screen.getByLabelText(/Account number/).getAttribute("inputmode"),
+    ).toBe("numeric");
   });
 });
