@@ -316,4 +316,156 @@ describe("ProfileCompletionModal", () => {
       screen.getByLabelText(/Account number/).getAttribute("inputmode"),
     ).toBe("numeric");
   });
+
+  describe("Indian or foreign student", () => {
+    const submit = () =>
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+
+    it("asks first, with Yes chosen", async () => {
+      await renderWith(record(FILLED));
+      expect(screen.getByText("Are you an Indian student?")).toBeTruthy();
+      expect(screen.getByRole("radio", { name: "Yes" }).checked).toBe(true);
+      expect(screen.getByLabelText(/Aadhaar No\./)).toBeTruthy();
+      expect(screen.queryByLabelText(/Passport No\./)).toBeNull();
+      expect(screen.queryByLabelText(/^Country/)).toBeNull();
+      expect(screen.queryByLabelText(/^Nationality/)).toBeNull();
+    });
+
+    it("starts at No for a record that is not Indian", async () => {
+      await renderWith(record({ ...FILLED, is_indian: false }));
+      expect(screen.getByRole("radio", { name: "No" }).checked).toBe(true);
+    });
+
+    it("asks a foreign student for a passport, not Aadhaar, APAAR, state or Hindi name", async () => {
+      await renderWith(record({ ...FILLED, request: true, chances_left: 2 }));
+      fireEvent.click(screen.getByRole("radio", { name: "No" }));
+      expect(screen.queryByLabelText(/Aadhaar No\./)).toBeNull();
+      expect(screen.queryByLabelText(/APAAR ID/)).toBeNull();
+      expect(screen.queryByLabelText(/^State/)).toBeNull();
+      expect(screen.queryByLabelText(/Name \(Hindi\)/)).toBeNull();
+      expect(screen.queryByRole("textbox", { name: /^Category/ })).toBeNull();
+      submit();
+      expect(
+        await screen.findByText("Passport number is required"),
+      ).toBeTruthy();
+      // the prefilled India / Indian is cleared for a foreign student
+      expect(screen.getByText("Nationality is required")).toBeTruthy();
+      expect(screen.getByText("Country is required")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/^Nationality/), {
+        target: { value: "Indian" },
+      });
+      submit();
+      expect(
+        await screen.findByText(
+          "Nationality cannot be Indian for a foreign student",
+        ),
+      ).toBeTruthy();
+      expect(axios.post).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText(/Passport No\./), {
+        target: { value: "p1234567" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Country/), {
+        target: { value: "Nepal" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Nationality/), {
+        target: { value: "Nepali" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Mobile No\./), {
+        target: { value: "9779812345678" },
+      });
+      axios.post.mockResolvedValueOnce({ data: { success: true } });
+      submit();
+      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+      const sent = axios.post.mock.calls[0][1];
+      expect(sent).toMatchObject({
+        is_indian: false,
+        passport_number: "P1234567",
+        country: "Nepal",
+        nationality: "Nepali",
+        phone_number: "9779812345678",
+      });
+      expect(sent.aadhar_number).toBeUndefined();
+      expect(sent.category).toBeUndefined();
+    });
+
+    it("keeps 10-digit mobiles for an Indian student", async () => {
+      await renderWith(record({ ...FILLED, phone_number: "9779812345678" }));
+      submit();
+      expect(
+        await screen.findByText("Mobile number must be exactly 10 digits"),
+      ).toBeTruthy();
+      axios.post.mockResolvedValueOnce({ data: { success: true } });
+      fireEvent.change(screen.getByLabelText(/^Mobile No\./), {
+        target: { value: "9876543210" },
+      });
+      submit();
+      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+      expect(axios.post.mock.calls[0][1]).toMatchObject({
+        is_indian: true,
+        country: "India",
+        nationality: "Indian",
+      });
+    });
+  });
+
+  describe("parent names and personal email", () => {
+    it("lets the student fill them when Fusion holds none", async () => {
+      await renderWith(
+        record({
+          ...FILLED,
+          father_name: "",
+          mother_name: "",
+          open_fields: ["father_name", "mother_name", "personal_email"],
+        }),
+      );
+      expect(screen.getByLabelText(/Father's Name/).readOnly).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+      expect(await screen.findByText("Father's name is required")).toBeTruthy();
+      expect(screen.getByText("Mother's name is required")).toBeTruthy();
+      expect(screen.getByText("Personal email is required")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/Father's Name/), {
+        target: { value: "Ravi Rao" },
+      });
+      fireEvent.change(screen.getByLabelText(/Mother's Name/), {
+        target: { value: "Sita Rao" },
+      });
+      fireEvent.change(screen.getByLabelText(/Personal Email/), {
+        target: { value: "23bcs265@iiitdmj.ac.in" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+      expect(
+        await screen.findByText(
+          "Give your personal email, not the institute one",
+        ),
+      ).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/Personal Email/), {
+        target: { value: "asha@example.com" },
+      });
+      axios.post.mockResolvedValueOnce({ data: { success: true } });
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+      expect(axios.post.mock.calls[0][1]).toMatchObject({
+        father_name: "Ravi Rao",
+        mother_name: "Sita Rao",
+        personal_email: "asha@example.com",
+      });
+    });
+
+    it("keeps names Fusion holds read-only", async () => {
+      await renderWith(
+        record({
+          ...FILLED,
+          father_name: "Ravi Rao",
+          personal_email: "asha@example.com",
+          open_fields: [],
+        }),
+      );
+      expect(screen.getByLabelText("Father's Name").readOnly).toBe(true);
+      expect(screen.getByLabelText("Personal Email").readOnly).toBe(true);
+      axios.post.mockResolvedValueOnce({ data: { success: true } });
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+      expect(axios.post.mock.calls[0][1].father_name).toBeUndefined();
+    });
+  });
 });

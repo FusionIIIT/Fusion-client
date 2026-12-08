@@ -228,6 +228,13 @@ export const STUDENT_FIELDS_CONFIG = {
     backendField: "apaar_id",
     excelColumns: ["apaar id", "apaar", "apaar no", "apaar number", "abc id"],
   },
+  // foreign students give this instead of Aadhaar (profile form)
+  passportNumber: {
+    label: "Passport No.",
+    placeholder: "Passport number (foreign students)",
+    required: false,
+    backendField: "passport_number",
+  },
   photo: {
     label: "Passport Photo",
     placeholder: "Upload passport photo (max 200KB)",
@@ -800,6 +807,7 @@ export const INITIAL_FORM_DATA = {
   hindiName: "",
   aadharNo: "",
   apaarId: "",
+  passportNumber: "",
   photo: "",
   signature: "",
   // PhD identifier
@@ -878,6 +886,12 @@ export const STUDENT_TABLE_COLUMNS = [
     label: "APAAR ID",
     minWidth: "140px",
     fields: ["apaarId", "apaar_id", "APAAR ID"],
+  },
+  {
+    key: "passportNumber",
+    label: "Passport No.",
+    minWidth: "140px",
+    fields: ["passportNumber", "passport_number"],
   },
   { key: "name", label: "Name", minWidth: "180px", fields: ["name", "Name"] },
   {
