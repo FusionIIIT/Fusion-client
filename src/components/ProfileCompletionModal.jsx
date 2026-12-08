@@ -97,7 +97,9 @@ const IDENTITY_FIELDS = [
   ["mother_name", "Mother's name"],
   ["personal_email", "Personal email"],
 ];
-const PERSON_NAME = /^[A-Za-z][A-Za-z .'-]{0,199}$/;
+const PERSON_NAME = /^[A-Za-z][A-Za-z .'-]*$/;
+// the account keeps parent names in 40 characters
+const PARENT_NAME_MAX = 40;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INSTITUTE_EMAIL_DOMAIN = "@iiitdmj.ac.in";
 
@@ -247,7 +249,9 @@ function ProfileCompletionModal({
         if (!EMAIL.test(value)) e[f] = "Enter a valid email address";
         else if (value.toLowerCase().endsWith(INSTITUTE_EMAIL_DOMAIN))
           e[f] = "Give your personal email, not the institute one";
-      } else if (!PERSON_NAME.test(value))
+      } else if (value.length > PARENT_NAME_MAX)
+        e[f] = `${label} may be at most ${PARENT_NAME_MAX} characters`;
+      else if (!PERSON_NAME.test(value))
         e[f] = `${label} may have only letters, spaces, dots and hyphens`;
     });
     // the Latin spelling is the name field; this one has to be Devanagari

@@ -451,6 +451,20 @@ describe("ProfileCompletionModal", () => {
       });
     });
 
+    it("keeps a parent name within the 40 characters the account holds", async () => {
+      await renderWith(
+        record({ ...FILLED, father_name: "", open_fields: ["father_name"] }),
+      );
+      fireEvent.change(screen.getByLabelText(/Father's Name/), {
+        target: { value: "Venkata Satya Surya Narayana Murthy Garu Ji" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+      expect(
+        await screen.findByText("Father's name may be at most 40 characters"),
+      ).toBeTruthy();
+      expect(axios.post).not.toHaveBeenCalled();
+    });
+
     it("keeps names Fusion holds read-only", async () => {
       await renderWith(
         record({
