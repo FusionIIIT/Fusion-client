@@ -98,8 +98,8 @@ const IDENTITY_FIELDS = [
   ["personal_email", "Personal email"],
 ];
 const PERSON_NAME = /^[A-Za-z][A-Za-z .'-]*$/;
-// the account keeps parent names in 40 characters
-const PARENT_NAME_MAX = 40;
+// the account keeps parent names in 70 characters
+const PARENT_NAME_MAX = 70;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INSTITUTE_EMAIL_DOMAIN = "@iiitdmj.ac.in";
 
