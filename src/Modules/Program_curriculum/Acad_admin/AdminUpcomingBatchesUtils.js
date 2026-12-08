@@ -15,21 +15,29 @@ export const batchYearToAcademicYear = (batchYear) => {
   return `${year}-${(year + 1).toString().slice(-2)}`;
 };
 
+// The edit form's category list offers the codes the records store, so a
+// record's value (or an older spelling of it) is turned into one of those.
 export const mapCategoryValue = (value) => {
   const categoryMapping = {
-    GEN: "General",
-    General: "General",
-    "Other Backward Class (Non-Creamy Layer)": "OBC-NCL",
-    "OBC-NCL": "OBC-NCL",
-    "Scheduled Caste": "SC",
+    GEN: "GEN",
+    GENERAL: "GEN",
+    OPEN: "GEN",
+    OBC: "OBC",
+    "OBC-NCL": "OBC",
+    "OTHER BACKWARD CLASS": "OBC",
+    "OTHER BACKWARD CLASS (NON-CREAMY LAYER)": "OBC",
     SC: "SC",
-    "Scheduled Tribe": "ST",
+    "SCHEDULED CASTE": "SC",
     ST: "ST",
-    "Economically Weaker Section": "GEN-EWS",
-    EWS: "GEN-EWS",
-    "GEN-EWS": "GEN-EWS",
+    "SCHEDULED TRIBE": "ST",
+    EWS: "EWS",
+    "GEN-EWS": "EWS",
+    "ECONOMICALLY WEAKER SECTION": "EWS",
   };
-  return categoryMapping[value] || value;
+  const key = String(value ?? "")
+    .trim()
+    .toUpperCase();
+  return categoryMapping[key] || value;
 };
 export const mapGenderValue = (value) => {
   if (!value) return value;

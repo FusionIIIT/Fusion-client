@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   categoryLabel,
+  mapCategoryValue,
   getBatchForBranch,
   getStudentFieldValue,
 } from "./AdminUpcomingBatchesUtils";
@@ -32,6 +33,21 @@ describe("category vocabulary", () => {
   it("passes through anything it does not recognise rather than blanking it", () => {
     expect(categoryLabel("OBC-NCL")).toBe("OBC-NCL");
     expect(categoryLabel("")).toBe("");
+  });
+
+  it("gives the edit form a value its category list offers", () => {
+    const codes = STUDENT_FIELDS_CONFIG.category.options.map((o) => o.value);
+    ["GEN", "OBC", "SC", "ST", "EWS"].forEach((stored) =>
+      expect(mapCategoryValue(stored)).toBe(stored),
+    );
+    expect(mapCategoryValue("General")).toBe("GEN");
+    expect(mapCategoryValue("OBC-NCL")).toBe("OBC");
+    expect(mapCategoryValue("GEN-EWS")).toBe("EWS");
+    expect(mapCategoryValue("Scheduled Tribe")).toBe("ST");
+    expect(mapCategoryValue("OPEN")).toBe("GEN");
+    ["GEN", "OBC", "EWS", "General", "OPEN"].forEach((stored) =>
+      expect(codes).toContain(mapCategoryValue(stored)),
+    );
   });
 });
 
