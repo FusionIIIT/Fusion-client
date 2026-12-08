@@ -13,6 +13,7 @@ import {
   Loader,
   Modal,
   Paper,
+  Radio,
   Select,
   Stack,
   Text,
@@ -80,6 +81,28 @@ const pwdPayload = ({ pwd, pwd_category, pwd_category_remarks }) => {
   };
 };
 
+// "Are you an Indian student?" (as the server checks them)
+const INDIAN = ["INDIAN", "INDIA"];
+const isIndianWord = (value) =>
+  INDIAN.includes(
+    String(value || "")
+      .trim()
+      .toUpperCase(),
+  );
+const PASSPORT_NUMBER = /^[A-Z0-9]{6,20}$/;
+const FOREIGN_PHONE = /^\d{7,15}$/;
+// filled in by the student when Fusion holds none (server: open_fields)
+const IDENTITY_FIELDS = [
+  ["father_name", "Father's name"],
+  ["mother_name", "Mother's name"],
+  ["personal_email", "Personal email"],
+];
+const PERSON_NAME = /^[A-Za-z][A-Za-z .'-]*$/;
+// the account keeps parent names in 70 characters
+const PARENT_NAME_MAX = 70;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INSTITUTE_EMAIL_DOMAIN = "@iiitdmj.ac.in";
+
 function imgSrc(value) {
   if (!value) return "";
   return value.startsWith("data:") ? value : `${host}${value}`;
@@ -129,7 +152,9 @@ function ProfileCompletionModal({
       .get(profileCompletionRoute, {
         headers: { Authorization: `Token ${token}` },
       })
-      .then(({ data }) => setForm(data.data))
+      .then(({ data }) =>
+        setForm({ ...data.data, is_indian: data.data?.is_indian !== false }),
+      )
       .catch(() =>
         notifications.show({
           title: "Could not load profile",
@@ -174,30 +199,64 @@ function ProfileCompletionModal({
     reader.readAsDataURL(file);
   };
 
+  const indian = form?.is_indian !== false;
+  const isOpen = (field) => (form?.open_fields || []).includes(field);
+
   const validate = () => {
     const e = {};
     const req = [
-      ["aadhar_number", "Aadhaar number"],
-      ["apaar_id", "APAAR ID"],
-      ["hindi_name", "Name (Hindi)"],
       ["phone_number", "Mobile number"],
       ["blood_group", "Blood group"],
-      ["country", "Country"],
-      ["nationality", "Nationality"],
       ["income_group", "Income group"],
       ["income", "Income"],
-      ["state", "State"],
       ["address", "Address"],
+      ...(indian
+        ? [
+            ["aadhar_number", "Aadhaar number"],
+            ["apaar_id", "APAAR ID"],
+            ["hindi_name", "Name (Hindi)"],
+            ["state", "State"],
+          ]
+        : [
+            ["passport_number", "Passport number"],
+            ["country", "Country"],
+            ["nationality", "Nationality"],
+          ]),
     ];
     req.forEach(([f, label]) => {
       if (!String(form[f] || "").trim()) e[f] = `${label} is required`;
     });
-    if (form.aadhar_number && !/^\d{12}$/.test(form.aadhar_number))
+    if (indian && form.aadhar_number && !/^\d{12}$/.test(form.aadhar_number))
       e.aadhar_number = "Aadhaar number must be exactly 12 digits";
-    if (form.apaar_id && !/^\d{12}$/.test(form.apaar_id))
+    if (indian && form.apaar_id && !/^\d{12}$/.test(form.apaar_id))
       e.apaar_id = "APAAR ID must be exactly 12 digits";
+    if (!indian) {
+      const passport = String(form.passport_number || "")
+        .trim()
+        .toUpperCase();
+      if (passport && !PASSPORT_NUMBER.test(passport))
+        e.passport_number =
+          "Passport number must be 6 to 20 letters and digits";
+      if (isIndianWord(form.country))
+        e.country = "Country cannot be India for a foreign student";
+      if (isIndianWord(form.nationality))
+        e.nationality = "Nationality cannot be Indian for a foreign student";
+    }
+    IDENTITY_FIELDS.filter(([f]) => isOpen(f)).forEach(([f, label]) => {
+      const value = String(form[f] || "").trim();
+      if (!value) e[f] = `${label} is required`;
+      else if (f === "personal_email") {
+        if (!EMAIL.test(value)) e[f] = "Enter a valid email address";
+        else if (value.toLowerCase().endsWith(INSTITUTE_EMAIL_DOMAIN))
+          e[f] = "Give your personal email, not the institute one";
+      } else if (value.length > PARENT_NAME_MAX)
+        e[f] = `${label} may be at most ${PARENT_NAME_MAX} characters`;
+      else if (!PERSON_NAME.test(value))
+        e[f] = `${label} may have only letters, spaces, dots and hyphens`;
+    });
     // the Latin spelling is the name field; this one has to be Devanagari
     if (
+      indian &&
       form.hindi_name &&
       !(
         /[\u0900-\u097F]/.test(form.hindi_name) &&
@@ -220,8 +279,11 @@ function ProfileCompletionModal({
       ["father_mobile", father, "Father's mobile"],
       ["mother_mobile", mother, "Mother's mobile"],
     ].forEach(([f, value, label]) => {
-      if (value && !/^\d{10}$/.test(value))
+      if (!value) return;
+      if (indian && !/^\d{10}$/.test(value))
         e[f] = `${label} must be exactly 10 digits`;
+      else if (!indian && !FOREIGN_PHONE.test(value))
+        e[f] = `${label} must be 7 to 15 digits, with the country code`;
     });
     if (form.income && Number.isNaN(Number(form.income)))
       e.income = "Income must be a valid number";
@@ -232,7 +294,8 @@ function ProfileCompletionModal({
       e.blood_group_remarks = "Please specify the blood group";
     if (form.request) {
       // students with a profile request confirm these two as well
-      if (!form.category) e.category = "Category is required";
+      // a foreign student is not asked for a category (General)
+      if (indian && !form.category) e.category = "Category is required";
       const dob = String(form.date_of_birth || "");
       if (!dob) e.date_of_birth = "Date of birth is required";
       else if (
@@ -284,9 +347,29 @@ function ProfileCompletionModal({
     try {
       const token = sessionStorage.getItem("authToken");
       const payload = {
-        aadhar_number: form.aadhar_number,
-        apaar_id: form.apaar_id,
-        hindi_name: form.hindi_name,
+        is_indian: indian,
+        ...(indian
+          ? {
+              aadhar_number: form.aadhar_number,
+              apaar_id: form.apaar_id,
+              hindi_name: form.hindi_name,
+              state: form.state,
+              country: "India",
+              nationality: "Indian",
+            }
+          : {
+              passport_number: String(form.passport_number || "")
+                .trim()
+                .toUpperCase(),
+              country: form.country,
+              nationality: form.nationality,
+            }),
+        ...Object.fromEntries(
+          IDENTITY_FIELDS.filter(([f]) => isOpen(f)).map(([f]) => [
+            f,
+            String(form[f] || "").trim(),
+          ]),
+        ),
         photo: form.photo,
         signature: form.signature,
         phone_number: form.phone_number,
@@ -298,11 +381,8 @@ function ProfileCompletionModal({
         minority: form.minority,
         blood_group: form.blood_group,
         blood_group_remarks: form.blood_group_remarks,
-        country: form.country,
-        nationality: form.nationality,
         income_group: form.income_group,
         income: form.income,
-        state: form.state,
         address: form.address,
         ...(form.wants_bank_details
           ? {
@@ -315,7 +395,7 @@ function ProfileCompletionModal({
         // refused instead of silently spending the student's last chance
         ...(form.request
           ? {
-              category: form.category,
+              ...(indian ? { category: form.category } : {}),
               date_of_birth: form.date_of_birth,
               ...pwdPayload(form),
               submissions: form.submissions ?? 0,
@@ -359,6 +439,31 @@ function ProfileCompletionModal({
       />
     </Grid.Col>
   );
+
+  // a parent name or the personal email: the student fills it when Fusion
+  // holds none, otherwise it is shown read-only
+  const identityField = (field, label, span = THIRD) =>
+    isOpen(field) ? (
+      <Grid.Col span={span}>
+        <TextInput
+          label={label}
+          value={form[field] || ""}
+          onChange={(e) => set(field, e.target.value)}
+          required
+          error={errors[field]}
+        />
+      </Grid.Col>
+    ) : (
+      <Grid.Col span={span}>
+        <TextInput
+          label={label}
+          value={form[field] || "—"}
+          readOnly
+          variant="filled"
+          styles={{ input: { cursor: "default", color: "#495057" } }}
+        />
+      </Grid.Col>
+    );
 
   const imgPreview = (value, h) =>
     value && (
@@ -467,6 +572,28 @@ function ProfileCompletionModal({
               )}
             </Alert>
 
+            <Paper withBorder radius="md" p="md" shadow="xs">
+              <Radio.Group
+                label="Are you an Indian student?"
+                description="Foreign students give their passport number instead of Aadhaar."
+                value={indian ? "yes" : "no"}
+                onChange={(v) => {
+                  set("is_indian", v === "yes");
+                  // India / Indian, prefilled for most, is no foreign answer
+                  if (v === "no")
+                    ["country", "nationality"].forEach((f) => {
+                      if (isIndianWord(form[f])) set(f, "");
+                    });
+                }}
+                required
+              >
+                <Group mt="xs">
+                  <Radio value="yes" label="Yes" />
+                  <Radio value="no" label="No" />
+                </Group>
+              </Radio.Group>
+            </Paper>
+
             <Section
               icon={<ShieldCheck size={18} />}
               title="Verified details (read-only)"
@@ -478,8 +605,8 @@ function ProfileCompletionModal({
                 frozen("Specialization", form.specialization)}
               {frozen("Gender", form.gender)}
               {!form.request && frozen("Category", form.category)}
-              {frozen("Father's Name", form.father_name)}
-              {frozen("Mother's Name", form.mother_name)}
+              {identityField("father_name", "Father's Name")}
+              {identityField("mother_name", "Mother's Name")}
               {!form.request && frozen("Date of Birth", form.date_of_birth)}
               {!form.request && frozen("PWD", PWD_LABELS[form.pwd] || "No")}
               {!form.request &&
@@ -498,17 +625,19 @@ function ProfileCompletionModal({
             >
               {form.request && (
                 <>
-                  <Grid.Col span={HALF}>
-                    <Select
-                      label="Category"
-                      placeholder="Select category"
-                      data={STUDENT_FIELDS_CONFIG.category.options}
-                      value={form.category || null}
-                      onChange={(v) => set("category", v)}
-                      required
-                      error={errors.category}
-                    />
-                  </Grid.Col>
+                  {indian && (
+                    <Grid.Col span={HALF}>
+                      <Select
+                        label="Category"
+                        placeholder="Select category"
+                        data={STUDENT_FIELDS_CONFIG.category.options}
+                        value={form.category || null}
+                        onChange={(v) => set("category", v)}
+                        required
+                        error={errors.category}
+                      />
+                    </Grid.Col>
+                  )}
                   <Grid.Col span={HALF}>
                     <TextInput
                       type="date"
@@ -562,54 +691,78 @@ function ProfileCompletionModal({
                   )}
                 </>
               )}
-              <Grid.Col span={HALF}>
-                <TextInput
-                  label="Aadhaar No."
-                  placeholder="12-digit Aadhaar number"
-                  value={form.aadhar_number || ""}
-                  onChange={(e) =>
-                    set(
-                      "aadhar_number",
-                      e.target.value.replace(/\D/g, "").slice(0, 12),
-                    )
-                  }
-                  maxLength={12}
-                  required
-                  error={errors.aadhar_number}
-                />
-              </Grid.Col>
-              <Grid.Col span={HALF}>
-                <TextInput
-                  label="APAAR ID"
-                  placeholder="12-digit APAAR ID"
-                  value={form.apaar_id || ""}
-                  onChange={(e) =>
-                    set(
-                      "apaar_id",
-                      e.target.value.replace(/\D/g, "").slice(0, 12),
-                    )
-                  }
-                  maxLength={12}
-                  required
-                  error={errors.apaar_id}
-                />
-              </Grid.Col>
-              <Grid.Col span={HALF}>
-                <TextInput
-                  label="Name (Hindi)"
-                  placeholder="पूरा नाम"
-                  value={form.hindi_name || ""}
-                  onChange={(e) => set("hindi_name", e.target.value)}
-                  rightSection={
-                    <HindiKeyboard
-                      value={form.hindi_name || ""}
-                      onChange={(v) => set("hindi_name", v)}
+              {indian ? (
+                <>
+                  <Grid.Col span={HALF}>
+                    <TextInput
+                      label="Aadhaar No."
+                      placeholder="12-digit Aadhaar number"
+                      value={form.aadhar_number || ""}
+                      onChange={(e) =>
+                        set(
+                          "aadhar_number",
+                          e.target.value.replace(/\D/g, "").slice(0, 12),
+                        )
+                      }
+                      maxLength={12}
+                      required
+                      error={errors.aadhar_number}
                     />
-                  }
-                  required
-                  error={errors.hindi_name}
-                />
-              </Grid.Col>
+                  </Grid.Col>
+                  <Grid.Col span={HALF}>
+                    <TextInput
+                      label="APAAR ID"
+                      placeholder="12-digit APAAR ID"
+                      value={form.apaar_id || ""}
+                      onChange={(e) =>
+                        set(
+                          "apaar_id",
+                          e.target.value.replace(/\D/g, "").slice(0, 12),
+                        )
+                      }
+                      maxLength={12}
+                      required
+                      error={errors.apaar_id}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={HALF}>
+                    <TextInput
+                      label="Name (Hindi)"
+                      placeholder="पूरा नाम"
+                      value={form.hindi_name || ""}
+                      onChange={(e) => set("hindi_name", e.target.value)}
+                      rightSection={
+                        <HindiKeyboard
+                          value={form.hindi_name || ""}
+                          onChange={(v) => set("hindi_name", v)}
+                        />
+                      }
+                      required
+                      error={errors.hindi_name}
+                    />
+                  </Grid.Col>
+                </>
+              ) : (
+                <Grid.Col span={HALF}>
+                  <TextInput
+                    label="Passport No."
+                    placeholder="As printed on the passport"
+                    value={form.passport_number || ""}
+                    onChange={(e) =>
+                      set(
+                        "passport_number",
+                        e.target.value
+                          .replace(/[^A-Za-z0-9]/g, "")
+                          .toUpperCase()
+                          .slice(0, 20),
+                      )
+                    }
+                    maxLength={20}
+                    required
+                    error={errors.passport_number}
+                  />
+                </Grid.Col>
+              )}
               <Grid.Col span={HALF}>
                 <FileInput
                   label="Passport Photo"
@@ -676,6 +829,7 @@ function ProfileCompletionModal({
                   error={errors.parent_email}
                 />
               </Grid.Col>
+              {identityField("personal_email", "Personal Email", HALF)}
             </Section>
 
             <Section
@@ -732,36 +886,41 @@ function ProfileCompletionModal({
             </Section>
 
             <Section icon={<MapPin size={18} />} title="Address & financial">
-              <Grid.Col span={THIRD}>
-                <Select
-                  label="State"
-                  placeholder="Select state"
-                  data={STUDENT_FIELDS_CONFIG.state.options}
-                  value={form.state || ""}
-                  onChange={(v) => set("state", v)}
-                  required
-                  searchable
-                  error={errors.state}
-                />
-              </Grid.Col>
-              <Grid.Col span={THIRD}>
-                <TextInput
-                  label="Country"
-                  value={form.country || ""}
-                  onChange={(e) => set("country", e.target.value)}
-                  required
-                  error={errors.country}
-                />
-              </Grid.Col>
-              <Grid.Col span={THIRD}>
-                <TextInput
-                  label="Nationality"
-                  value={form.nationality || ""}
-                  onChange={(e) => set("nationality", e.target.value)}
-                  required
-                  error={errors.nationality}
-                />
-              </Grid.Col>
+              {indian ? (
+                <Grid.Col span={THIRD}>
+                  <Select
+                    label="State"
+                    placeholder="Select state"
+                    data={STUDENT_FIELDS_CONFIG.state.options}
+                    value={form.state || ""}
+                    onChange={(v) => set("state", v)}
+                    required
+                    searchable
+                    error={errors.state}
+                  />
+                </Grid.Col>
+              ) : (
+                <>
+                  <Grid.Col span={THIRD}>
+                    <TextInput
+                      label="Country"
+                      value={form.country || ""}
+                      onChange={(e) => set("country", e.target.value)}
+                      required
+                      error={errors.country}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={THIRD}>
+                    <TextInput
+                      label="Nationality"
+                      value={form.nationality || ""}
+                      onChange={(e) => set("nationality", e.target.value)}
+                      required
+                      error={errors.nationality}
+                    />
+                  </Grid.Col>
+                </>
+              )}
               <Grid.Col span={HALF}>
                 <Select
                   label="Income Group"

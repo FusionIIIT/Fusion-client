@@ -134,3 +134,18 @@ describe("upload preview cells", () => {
     );
   });
 });
+
+describe("passport number", () => {
+  it("is shown in the table and saved by the edit form", () => {
+    const column = STUDENT_TABLE_COLUMNS.find(
+      (c) => c.key === "passportNumber",
+    );
+    expect(column.label).toBe("Passport No.");
+    expect(getStudentFieldValue({ passport_number: "P1234567" }, column)).toBe(
+      "P1234567",
+    );
+    expect(STUDENT_FIELDS_CONFIG.passportNumber.backendField).toBe(
+      "passport_number",
+    );
+  });
+});

@@ -1221,6 +1221,26 @@ function AddStudentsModal({
                           error={errors.aadharNo}
                         />
                       </Grid.Col>
+                      <Grid.Col span={isMobile ? 12 : 6}>
+                        <TextInput
+                          label={STUDENT_FIELDS_CONFIG.passportNumber.label}
+                          placeholder={
+                            STUDENT_FIELDS_CONFIG.passportNumber.placeholder
+                          }
+                          value={manualFormData.passportNumber || ""}
+                          onChange={(e) =>
+                            setManualFormData({
+                              ...manualFormData,
+                              passportNumber: e.target.value
+                                .replace(/[^A-Za-z0-9]/g, "")
+                                .toUpperCase()
+                                .slice(0, 20),
+                            })
+                          }
+                          maxLength={20}
+                          error={errors.passportNumber}
+                        />
+                      </Grid.Col>
                     </Grid>
 
                     {/* Parent Names */}
