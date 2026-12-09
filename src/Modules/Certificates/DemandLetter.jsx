@@ -34,6 +34,7 @@ import {
 } from "../../routes/academicRoutes";
 import classes from "./BonafideCertificate.module.css";
 import GeneratedCertificatesModal from "./GeneratedCertificatesModal";
+import DemandFeeTable from "./DemandFeeTable";
 
 const authConfig = () => ({
   headers: {
@@ -435,40 +436,10 @@ export default function DemandLetter() {
                   , <strong>{preview.academicYearLabel}</strong> is on or before{" "}
                   <strong>{preview.dueDateDisplay}</strong>.
                 </p>
-                <table
-                  className={`${classes.feeTable} ${classes.demandFeeTable}`}
-                >
-                  <tbody>
-                    <tr>
-                      <td>{preview.demand.programme_short}</td>
-                      <td>Category</td>
-                      <td>Fee</td>
-                      <td>Amount</td>
-                    </tr>
-                    <tr>
-                      <td rowSpan={preview.withMess ? 2 : 1}>
-                        {preview.demand.batch_year}
-                      </td>
-                      <td rowSpan={preview.withMess ? 2 : 1}>
-                        {preview.demand.category_label}
-                      </td>
-                      <td>Academic Fee</td>
-                      <td>{preview.demand.academic_fee_display}/-</td>
-                    </tr>
-                    {preview.withMess && (
-                      <tr>
-                        <td>Mess Fee</td>
-                        <td>{preview.demand.mess_fee_display}/-</td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td colSpan={3} style={{ textAlign: "right" }}>
-                        Total Rs. =
-                      </td>
-                      <td>{preview.demand.total_display}/-</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <DemandFeeTable
+                  demand={preview.demand}
+                  withMess={preview.withMess}
+                />
                 <p className={classes.body}>
                   The above mentioned fee is to be paid through online mode
                   only, Institute bank details are as follows:
