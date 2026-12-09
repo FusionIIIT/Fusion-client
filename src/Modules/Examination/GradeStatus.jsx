@@ -18,14 +18,7 @@ import {
   Modal,
   ActionIcon,
 } from "@mantine/core";
-import {
-  IconCheck,
-  IconX,
-  IconClock,
-  IconDownload,
-  IconEye,
-  IconAlertCircle,
-} from "@tabler/icons-react";
+import { IconDownload, IconEye, IconAlertCircle } from "@tabler/icons-react";
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import { useSelector } from "react-redux";
@@ -35,6 +28,7 @@ import {
   download_grades_prof,
 } from "./routes/examinationRoutes.jsx";
 import { formatSubmittedAt } from "./gradeStatusUtils";
+import GradeStatusBadge from "./GradeStatusBadge";
 
 export default function GradeStatus() {
   const userRole = useSelector((state) => state.user.role);
@@ -128,40 +122,6 @@ export default function GradeStatus() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const getStatusBadge = (status, type) => {
-    const statusConfig = {
-      submitted: {
-        Submitted: { color: "green", icon: IconCheck },
-        "Not Submitted": { color: "red", icon: IconX },
-      },
-      verified: {
-        Verified: { color: "blue", icon: IconCheck },
-        "Not Verified": { color: "orange", icon: IconClock },
-      },
-      validated: {
-        Validated: { color: "purple", icon: IconCheck },
-        "Not Validated": { color: "gray", icon: IconClock },
-      },
-    };
-
-    const config = statusConfig[type]?.[status] || {
-      color: "gray",
-      icon: IconX,
-    };
-    const IconComponent = config.icon;
-
-    return (
-      <Badge
-        color={config.color}
-        variant="filled"
-        leftSection={<IconComponent size={12} />}
-        size="sm"
-      >
-        {status.replace("Not ", "")}
-      </Badge>
-    );
   };
 
   const handleViewGrades = async (course) => {
@@ -358,15 +318,19 @@ export default function GradeStatus() {
           </ActionIcon>
         </Table.Td>
         <Table.Td>
-          {getStatusBadge(course.submitted, "submitted")}
+          <GradeStatusBadge status={course.submitted} type="submitted" />
           {course.submitted === "Submitted" && course.submitted_at && (
             <Text size="xs" c="dimmed" mt={4}>
               {formatSubmittedAt(course.submitted_at)}
             </Text>
           )}
         </Table.Td>
-        <Table.Td>{getStatusBadge(course.verified, "verified")}</Table.Td>
-        <Table.Td>{getStatusBadge(course.validated, "validated")}</Table.Td>
+        <Table.Td>
+          <GradeStatusBadge status={course.verified} type="verified" />
+        </Table.Td>
+        <Table.Td>
+          <GradeStatusBadge status={course.validated} type="validated" />
+        </Table.Td>
       </Table.Tr>
     ));
 
@@ -522,15 +486,15 @@ export default function GradeStatus() {
                   <strong>Legend:</strong>
                 </Text>
                 <Group gap="sm">
-                  {getStatusBadge("Submitted", "submitted")}
+                  <GradeStatusBadge status="Submitted" type="submitted" />
                   <Text size="xs">Professor Submitted</Text>
                 </Group>
                 <Group gap="sm">
-                  {getStatusBadge("Verified", "verified")}
+                  <GradeStatusBadge status="Verified" type="verified" />
                   <Text size="xs">Admin Verified</Text>
                 </Group>
                 <Group gap="sm">
-                  {getStatusBadge("Validated", "validated")}
+                  <GradeStatusBadge status="Validated" type="validated" />
                   <Text size="xs">Dean Validated</Text>
                 </Group>
               </Group>
