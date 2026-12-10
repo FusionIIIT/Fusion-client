@@ -27,6 +27,7 @@ export default function StudentFeedback() {
 
   const [loading, setLoading] = useState(true);
   const [filled, setFilled] = useState(false);
+  const [closedMessage, setClosedMessage] = useState(null);
   const [courses, setCourses] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -43,6 +44,10 @@ export default function StudentFeedback() {
         });
         if (res.data.filled) {
           setFilled(true);
+          return;
+        }
+        if (res.data.open === false) {
+          setClosedMessage(res.data.message);
           return;
         }
         setCourses(res.data.courses);
@@ -88,6 +93,24 @@ export default function StudentFeedback() {
       </Card>
     );
 
+  if (closedMessage)
+    return (
+      <Card>
+        <Text size="lg" ta="center">
+          {closedMessage}
+        </Text>
+      </Card>
+    );
+
+  if (courses.length === 0)
+    return (
+      <Card>
+        <Text size="lg" ta="center">
+          You have no courses to give feedback on this semester.
+        </Text>
+      </Card>
+    );
+
   const sec = sections[secIdx];
   const qs = questions.filter((q) => q.section === sec.key);
   const progress = Math.round(((secIdx + 1) / sections.length) * 100);
@@ -120,24 +143,6 @@ export default function StudentFeedback() {
         [cid]: { ...prev[qid][cid], text_answer: txt },
       },
     }));
-
-  const next = () => {
-    if (!allAnswered()) {
-      showNotification({
-        title: "Incomplete",
-        message: "Please complete all required questions in this section.",
-        color: "red",
-      });
-      return;
-    }
-    if (secIdx < sections.length - 1) {
-      setSecIdx((i) => i + 1);
-    } else {
-      handleSubmit();
-    }
-  };
-
-  const prev = () => secIdx > 0 && setSecIdx((i) => i - 1);
 
   const handleSubmit = async () => {
     setSubmitting(true);
@@ -172,13 +177,32 @@ export default function StudentFeedback() {
     } catch (error) {
       showNotification({
         title: "Submit Error",
-        message: "Failed to submit. Please try again.",
+        message:
+          error.response?.data?.detail || "Failed to submit. Please try again.",
         color: "red",
       });
     } finally {
       setSubmitting(false);
     }
   };
+
+  const next = () => {
+    if (!allAnswered()) {
+      showNotification({
+        title: "Incomplete",
+        message: "Please complete all required questions in this section.",
+        color: "red",
+      });
+      return;
+    }
+    if (secIdx < sections.length - 1) {
+      setSecIdx((i) => i + 1);
+    } else {
+      handleSubmit();
+    }
+  };
+
+  const prev = () => secIdx > 0 && setSecIdx((i) => i - 1);
 
   return (
     <Card>
