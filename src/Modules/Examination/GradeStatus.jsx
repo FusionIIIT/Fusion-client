@@ -29,6 +29,7 @@ import {
 } from "./routes/examinationRoutes.jsx";
 import { formatSubmittedAt } from "./gradeStatusUtils";
 import GradeStatusBadge from "./GradeStatusBadge";
+import { saveBlob } from "./gradeSheetPdf";
 import AllowResubmissionModal from "./AllowResubmissionModal";
 
 export default function GradeStatus() {
@@ -162,7 +163,13 @@ export default function GradeStatus() {
       const pdfUrl = URL.createObjectURL(
         new File([response.data], fileName, { type: "application/pdf" }),
       );
-      setViewModal((prev) => ({ ...prev, loading: false, pdfUrl }));
+      setViewModal((prev) => ({
+        ...prev,
+        loading: false,
+        pdfUrl,
+        pdfBlob: response.data,
+        fileName,
+      }));
     } catch (err) {
       let errorMessage = "Failed to load grades. Please try again.";
       try {
@@ -563,7 +570,26 @@ export default function GradeStatus() {
       <Modal
         opened={viewModal.open}
         onClose={closeViewModal}
-        title={<Text fw={600}>{viewModal.title}</Text>}
+        title={
+          <Group gap="md">
+            <Text fw={600}>{viewModal.title}</Text>
+            {viewModal.pdfBlob && (
+              <Button
+                size="xs"
+                variant="light"
+                leftSection={<IconDownload size={14} />}
+                onClick={() =>
+                  saveBlob(
+                    new Blob([viewModal.pdfBlob], { type: "application/pdf" }),
+                    viewModal.fileName,
+                  )
+                }
+              >
+                Download PDF
+              </Button>
+            )}
+          </Group>
+        }
         size="90%"
         styles={{ body: { padding: 0, height: "80vh" } }}
       >
