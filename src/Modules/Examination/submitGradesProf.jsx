@@ -35,6 +35,7 @@ import {
   upload_grades_prof,
 } from "./routes/examinationRoutes";
 import PhdMilestoneGradesPanel from "./components/PhdMilestoneGradesPanel.jsx";
+import { downloadGradeSheetPdf, gradeSheetFilename } from "./gradeSheetPdf";
 
 function GradeCategoryLabel({ icon: Icon, label }) {
   return (
@@ -103,6 +104,10 @@ function SubmitCourseGradesTab() {
   const [error, setError] = useState("");
   const [errorList, setErrorList] = useState([]);
   const [success, setSuccess] = useState("");
+  // Grade sheet of the last successful submission (downloaded automatically,
+  // and again from the success message).
+  const [submittedSheet, setSubmittedSheet] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   const previewRef = useRef();
 
@@ -324,6 +329,21 @@ function SubmitCourseGradesTab() {
     }
   };
 
+  const downloadSubmittedSheet = async (sheet) => {
+    setPdfLoading(true);
+    try {
+      await downloadGradeSheetPdf(sheet);
+    } catch (err) {
+      showNotification({
+        title: "Grade sheet PDF not downloaded",
+        message: `Grades were submitted, but the PDF could not be created: ${err.message}`,
+        color: "orange",
+      });
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
   const handleSubmitGrades = async () => {
     if (sectionMissing) {
       setError("Please select a section for this course.");
@@ -345,7 +365,7 @@ function SubmitCourseGradesTab() {
       form.append("programme_type", programmeType); // Always include programme_type
       if (section) form.append("section", section);
 
-      await axios.post(upload_grades_prof, form, {
+      const { data } = await axios.post(upload_grades_prof, form, {
         headers: {
           Authorization: `Token ${token}`,
           "Content-Type": "multipart/form-data",
@@ -360,6 +380,22 @@ function SubmitCourseGradesTab() {
       setSuccess("Grades uploaded successfully.");
       setShowPreview(false);
       setExcelFile(null);
+      const offeringIds = data?.course_instructor_ids || [];
+      const sheet = {
+        role: userRole,
+        academicYear: year,
+        semesterType,
+        programmeType,
+        courseId: course,
+        courseInstructorId: offeringIds.length === 1 ? offeringIds[0] : null,
+        filename: gradeSheetFilename(
+          courseOptions.find((c) => c.value === course)?.label,
+          section,
+          year,
+        ),
+      };
+      setSubmittedSheet(sheet);
+      downloadSubmittedSheet(sheet);
     } catch (err) {
       const msg = err.response?.data?.error || err.message;
 
@@ -416,7 +452,20 @@ function SubmitCourseGradesTab() {
           withCloseButton
           onClose={() => setSuccess("")}
         >
-          {success}
+          <Group justify="space-between" gap="sm">
+            <Text size="sm">{success}</Text>
+            {submittedSheet && (
+              <Button
+                size="xs"
+                variant="light"
+                leftSection={<FileArrowDown size={16} />}
+                loading={pdfLoading}
+                onClick={() => downloadSubmittedSheet(submittedSheet)}
+              >
+                Download grade sheet PDF
+              </Button>
+            )}
+          </Group>
         </Alert>
       )}
 
