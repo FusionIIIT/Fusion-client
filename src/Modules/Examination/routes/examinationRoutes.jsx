@@ -14,6 +14,7 @@ export const submit = `${host}/examination/api/submit/`;
 export const download_excel = `${host}/examination/api/download_excel/`;
 export const submitGradesProf = `${host}/examination/api/submitGradesProf/`; // done
 export const upload_grades_prof = `${host}/examination/api/upload_grades_prof/`; // done
+export const allow_grade_resubmission = `${host}/examination/api/allow_grade_resubmission/`;
 export const verify_grades_dean = `${host}/examination/api/verify_grades_dean/`; // done
 export const update_enter_grades_dean = `${host}/examination/api/update_enter_grades_dean/`; // done  (some extra rendering error)
 export const validate_dean = `${host}/examination/api/validate_dean/`; // done

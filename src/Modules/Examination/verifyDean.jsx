@@ -12,19 +12,12 @@ import {
   Group,
   Title,
   Text,
-  Switch,
   Modal,
   Box,
   Stack,
 } from "@mantine/core";
 import axios from "axios";
 import { useSelector } from "react-redux";
-import {
-  get_student_grades_academic_years,
-  verify_grades_dean,
-  update_enter_grades_dean,
-  moderate_student_grades,
-} from "./routes/examinationRoutes";
 import {
   PieChart,
   Pie,
@@ -33,45 +26,71 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import {
+  get_student_grades_academic_years,
+  verify_grades_dean,
+  update_enter_grades_dean,
+  moderate_student_grades,
+  grade_status,
+} from "./routes/examinationRoutes";
+import AllowResubmissionModal from "./AllowResubmissionModal";
 
 // Grade options & colors
-const GRADE_OPTIONS = ["O","A+","A","B+","B","C+","C","D+","D","F"]
-  .map((g) => ({ value: g, label: g }));
+const GRADE_OPTIONS = [
+  "O",
+  "A+",
+  "A",
+  "B+",
+  "B",
+  "C+",
+  "C",
+  "D+",
+  "D",
+  "F",
+].map((g) => ({ value: g, label: g }));
 const GRADE_COLORS = {
-  O: "#2e7d32","A+": "#388e3c",A: "#4caf50",
-  "B+": "#03a9f4",B: "#2196f3","C+": "#ff9800",
-  C: "#fb8c00","D+": "#f57c00",D: "#f44336",
+  O: "#2e7d32",
+  "A+": "#388e3c",
+  A: "#4caf50",
+  "B+": "#03a9f4",
+  B: "#2196f3",
+  "C+": "#ff9800",
+  C: "#fb8c00",
+  "D+": "#f57c00",
+  D: "#f44336",
   F: "#9e9e9e",
 };
 
 export default function VerifyDean() {
   const userRole = useSelector((s) => s.user.role);
   const semesterOptions = [
-    { value: "Odd Semester",   label: "Odd Semester"   },
-    { value: "Even Semester",  label: "Even Semester"  },
-    { value: "Summer Semester",label: "Summer Semester"},
+    { value: "Odd Semester", label: "Odd Semester" },
+    { value: "Even Semester", label: "Even Semester" },
+    { value: "Summer Semester", label: "Summer Semester" },
   ];
 
   const [loadingCourses, setLoadingCourses] = useState(false);
-  const [loadingSearch,  setLoadingSearch]  = useState(false);
-  const [error,           setError]          = useState(null);
-  const [success,         setSuccess]        = useState(null);
+  const [loadingSearch, setLoadingSearch] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
-  const [yearOptions,     setYearOptions]    = useState([]);
-  const [selectedYear,    setSelectedYear]   = useState(null);
-  const [selectedSemester,setSelectedSemester]= useState(null);
+  const [yearOptions, setYearOptions] = useState([]);
+  const [selectedYear, setSelectedYear] = useState(null);
+  const [selectedSemester, setSelectedSemester] = useState(null);
 
-  const [courses,         setCourses]        = useState([]);
-  const [selectedCourse,  setSelectedCourse] = useState(null);
-  const [selectedCourseName,setSelectedCourseName] = useState("");
+  const [courses, setCourses] = useState([]);
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [selectedCourseName, setSelectedCourseName] = useState("");
 
-  const [registrations,   setRegistrations]  = useState([]);
-  const [initialRegs,     setInitialRegs]    = useState([]);
-  const [gradesStats,     setGradesStats]    = useState([]);
-  const [isVerified,      setIsVerified]     = useState(false);
-  const [allowResub,      setAllowResub]     = useState(false);
-  const [showTable,       setShowTable]      = useState(false);
-  const [confirmOpen,     setConfirmOpen]    = useState(false);
+  const [registrations, setRegistrations] = useState([]);
+  const [initialRegs, setInitialRegs] = useState([]);
+  const [gradesStats, setGradesStats] = useState([]);
+  const [isVerified, setIsVerified] = useState(false);
+  // Grade Status rows (one per section) of the searched course.
+  const [offerings, setOfferings] = useState([]);
+  const [resubmitOpen, setResubmitOpen] = useState(false);
+  const [showTable, setShowTable] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // 1) Fetch academic years
   useEffect(() => {
@@ -84,7 +103,10 @@ export default function VerifyDean() {
           headers: { Authorization: `Token ${token}` },
         });
         setYearOptions(
-          data.academic_years.map((y) => ({ value: String(y), label: String(y) }))
+          data.academic_years.map((y) => ({
+            value: String(y),
+            label: String(y),
+          })),
         );
       } catch {
         setError("Failed to load academic years.");
@@ -121,7 +143,11 @@ export default function VerifyDean() {
           academic_year: selectedYear,
           semester_type: selectedSemester,
         },
-        { headers: { Authorization: `Token ${localStorage.getItem("authToken")}` } }
+        {
+          headers: {
+            Authorization: `Token ${localStorage.getItem("authToken")}`,
+          },
+        },
       )
       .then(({ data }) => {
         const mapped = (data.courses_info || []).map((c) => ({
@@ -136,13 +162,39 @@ export default function VerifyDean() {
       .finally(() => setLoadingCourses(false));
   }, [selectedYear, selectedSemester, userRole]);
 
+  // Sections of the searched course, with their submission/resubmission status.
+  const loadOfferings = () => {
+    axios
+      .post(
+        grade_status,
+        {
+          Role: userRole,
+          academic_year: selectedYear,
+          semester_type: selectedSemester,
+        },
+        {
+          headers: {
+            Authorization: `Token ${localStorage.getItem("authToken")}`,
+          },
+        },
+      )
+      .then(({ data }) => {
+        setOfferings(
+          (data.grade_status || []).filter(
+            (r) => String(r.course_id) === String(selectedCourse),
+          ),
+        );
+      })
+      .catch(() => setOfferings([]));
+  };
+
   // 3) Load registrations on Search
   const handleSearch = () => {
     setError(null);
     setSuccess(null);
     setLoadingSearch(true);
     setIsVerified(false);
-    setAllowResub(false);
+    setOfferings([]);
     setShowTable(false);
 
     axios
@@ -154,7 +206,11 @@ export default function VerifyDean() {
           year: selectedYear,
           semester_type: selectedSemester,
         },
-        { headers: { Authorization: `Token ${localStorage.getItem("authToken")}` } }
+        {
+          headers: {
+            Authorization: `Token ${localStorage.getItem("authToken")}`,
+          },
+        },
       )
       .then(({ data }) => {
         if (data.message === "This course is already verified.") {
@@ -174,19 +230,21 @@ export default function VerifyDean() {
         }));
         setInitialRegs(regs.map((r) => ({ ...r })));
         setRegistrations(regs);
-        setAllowResub(regs.some((r) => r.reSubmit));
+        loadOfferings();
 
         const counts = {};
-        regs.forEach((r) => (counts[r.grade] = (counts[r.grade] || 0) + 1));
+        regs.forEach((r) => {
+          counts[r.grade] = (counts[r.grade] || 0) + 1;
+        });
         setGradesStats(
           Object.entries(counts).map(([name, value]) => ({
             name,
             value,
             color: GRADE_COLORS[name] || "#9e9e9e",
-          }))
+          })),
         );
         setSelectedCourseName(
-          courses.find((c) => c.value === selectedCourse)?.label || ""
+          courses.find((c) => c.value === selectedCourse)?.label || "",
         );
         setShowTable(true);
       })
@@ -197,24 +255,43 @@ export default function VerifyDean() {
       .finally(() => setLoadingSearch(false));
   };
 
+  const handleResubmissionAllowed = (row) => {
+    setOfferings((rows) =>
+      rows.map((r) =>
+        r.course_instructor_id === row.course_instructor_id
+          ? { ...r, resubmit_open: true }
+          : r,
+      ),
+    );
+    setSuccess(
+      `Resubmission allowed: ${row.professor_name} can upload the grades again.`,
+    );
+  };
+
+  const openSections = offerings.filter(
+    (o) => o.submitted === "Submitted" && o.resubmit_open,
+  );
+
   // 4) Local grade/remark edits
   const updateGrade = (id, grade) => {
     const regs = registrations.map((r) => (r.id === id ? { ...r, grade } : r));
     setRegistrations(regs);
     // update stats
     const counts = {};
-    regs.forEach((r) => (counts[r.grade] = (counts[r.grade] || 0) + 1));
+    regs.forEach((r) => {
+      counts[r.grade] = (counts[r.grade] || 0) + 1;
+    });
     setGradesStats(
       Object.entries(counts).map(([name, value]) => ({
         name,
         value,
         color: GRADE_COLORS[name] || "#9e9e9e",
-      }))
+      })),
     );
   };
   const updateRemarks = (id, remarks) =>
     setRegistrations(
-      registrations.map((r) => (r.id === id ? { ...r, remarks } : r))
+      registrations.map((r) => (r.id === id ? { ...r, remarks } : r)),
     );
 
   // 5) Verify & download CSV
@@ -230,14 +307,15 @@ export default function VerifyDean() {
       course_ids: registrations.map((r) => r.course_id_id),
       grades: registrations.map((r) => r.grade),
       remarks: registrations.map((r) => r.remarks),
-      allow_resubmission: allowResub ? "YES" : "NO",
       academic_year: selectedYear,
       semester_type: selectedSemester,
     };
 
     axios
       .post(moderate_student_grades, payload, {
-        headers: { Authorization: `Token ${localStorage.getItem("authToken")}` },
+        headers: {
+          Authorization: `Token ${localStorage.getItem("authToken")}`,
+        },
         responseType: "blob",
       })
       .then((resp) => {
@@ -314,9 +392,19 @@ export default function VerifyDean() {
     <Card p="lg" radius="md" style={{ width: "100%", position: "relative" }}>
       <LoadingOverlay visible={loadingCourses || loadingSearch} />
 
-      <Title order={2} mb="md">Verify Grades</Title>
-      {error   && <Alert color="red"  mb="md">{error}</Alert>}
-      {success && <Alert color="green" mb="md">{success}</Alert>}
+      <Title order={2} mb="md">
+        Verify Grades
+      </Title>
+      {error && (
+        <Alert color="red" mb="md">
+          {error}
+        </Alert>
+      )}
+      {success && (
+        <Alert color="green" mb="md">
+          {success}
+        </Alert>
+      )}
 
       <Stack gap="md">
         <Select
@@ -340,9 +428,9 @@ export default function VerifyDean() {
 
         <Select
           label="Course"
-          placeholder={courses.length 
-            ? "Select course" 
-            : "Select year & semester first"}
+          placeholder={
+            courses.length ? "Select course" : "Select year & semester first"
+          }
           data={courses}
           value={selectedCourse}
           onChange={setSelectedCourse}
@@ -354,7 +442,12 @@ export default function VerifyDean() {
 
         <Button
           onClick={handleSearch}
-          disabled={!selectedYear || !selectedSemester || !selectedCourse || loadingSearch}
+          disabled={
+            !selectedYear ||
+            !selectedSemester ||
+            !selectedCourse ||
+            loadingSearch
+          }
         >
           {loadingSearch ? "Loading…" : "Search"}
         </Button>
@@ -386,7 +479,9 @@ export default function VerifyDean() {
                   dataKey="value"
                   nameKey="name"
                   outerRadius={60}
-                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) =>
+                    `${name}: ${(percent * 100).toFixed(0)}%`
+                  }
                 >
                   {gradesStats.map((e, i) => (
                     <Cell key={i} fill={e.color} />
@@ -398,13 +493,27 @@ export default function VerifyDean() {
             </ResponsiveContainer>
           </Box>
 
+          {openSections.length > 0 && (
+            <Text size="sm" c="dimmed" mb="xs">
+              Open for resubmission:{" "}
+              {openSections
+                .map((o) =>
+                  o.section_label && o.section_label !== "—"
+                    ? `Section ${o.section_label} (${o.professor_name})`
+                    : o.professor_name,
+                )
+                .join(", ")}
+            </Text>
+          )}
           <Group justify="space-between" mb="md">
-            <Switch
-              label="Allow Resubmission"
-              checked={allowResub}
-              onChange={(e) => setAllowResub(e.currentTarget.checked)}
-              disabled={isVerified}
-            />
+            <Button
+              variant="light"
+              color="orange"
+              onClick={() => setResubmitOpen(true)}
+              disabled={!offerings.length}
+            >
+              Allow Resubmission
+            </Button>
             <Button
               color="blue"
               onClick={() => setConfirmOpen(true)}
@@ -416,12 +525,24 @@ export default function VerifyDean() {
         </>
       )}
 
+      <AllowResubmissionModal
+        opened={resubmitOpen}
+        onClose={() => setResubmitOpen(false)}
+        offerings={offerings}
+        academicYear={selectedYear}
+        semesterType={selectedSemester}
+        onAllowed={handleResubmissionAllowed}
+      />
+
       <Modal
         opened={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Confirm Verification"
       >
-        <Text>This action is not reversible. The following changes will be submitted:</Text>
+        <Text>
+          This action is not reversible. The following changes will be
+          submitted:
+        </Text>
         <ScrollArea style={{ maxHeight: 200 }} mt="sm">
           <Table striped>
             <thead>
