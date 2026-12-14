@@ -35,6 +35,22 @@ async function serverError(err) {
  * Downloads the submitted grade sheet PDF of one course (one section when
  * courseInstructorId is given). Throws an Error with the server's message.
  */
+/**
+ * Saves a blob under `filename`. The object URL is released a little later:
+ * revoking it straight after click() makes Chrome lose the name and save the
+ * file under a random id.
+ */
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export async function downloadGradeSheetPdf({
   role,
   academicYear,
@@ -66,12 +82,5 @@ export async function downloadGradeSheetPdf({
   } catch (err) {
     throw new Error((await serverError(err)) || "Could not create the PDF.");
   }
-  const url = URL.createObjectURL(new Blob([resp.data]));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  saveBlob(new Blob([resp.data], { type: "application/pdf" }), filename);
 }

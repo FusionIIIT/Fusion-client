@@ -35,7 +35,11 @@ import {
   upload_grades_prof,
 } from "./routes/examinationRoutes";
 import PhdMilestoneGradesPanel from "./components/PhdMilestoneGradesPanel.jsx";
-import { downloadGradeSheetPdf, gradeSheetFilename } from "./gradeSheetPdf";
+import {
+  downloadGradeSheetPdf,
+  gradeSheetFilename,
+  saveBlob,
+} from "./gradeSheetPdf";
 
 function GradeCategoryLabel({ icon: Icon, label }) {
   return (
@@ -250,14 +254,7 @@ function SubmitCourseGradesTab() {
         .replace(/[^a-zA-Z0-9_-]/g, "");
       const filename = `${courseCode}_${courseNameClean}_${year}.csv`;
 
-      const url = URL.createObjectURL(new Blob([resp.data]));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      saveBlob(new Blob([resp.data]), filename);
       showNotification({
         title: "Downloaded",
         message: "Template downloaded successfully.",

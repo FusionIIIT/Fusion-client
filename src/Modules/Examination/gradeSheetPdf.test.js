@@ -1,7 +1,11 @@
 import axios from "axios";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { downloadGradeSheetPdf, gradeSheetFilename } from "./gradeSheetPdf";
+import {
+  downloadGradeSheetPdf,
+  gradeSheetFilename,
+  saveBlob,
+} from "./gradeSheetPdf";
 
 vi.mock("axios", () => ({ default: { post: vi.fn() } }));
 
@@ -72,5 +76,29 @@ describe("downloadGradeSheetPdf", () => {
     await expect(downloadGradeSheetPdf(SHEET)).rejects.toThrow(
       "Access denied.",
     );
+  });
+});
+
+describe("saveBlob", () => {
+  it("keeps the file name and does not release the URL straight away", () => {
+    vi.useFakeTimers();
+    URL.createObjectURL = vi.fn(() => "blob:pdf");
+    URL.revokeObjectURL = vi.fn();
+    let savedAs = null;
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function save() {
+        savedAs = this.download;
+      });
+
+    saveBlob(new Blob(["%PDF"]), "IT2002_Grades_2026-27.pdf");
+
+    expect(savedAs).toBe("IT2002_Grades_2026-27.pdf");
+    // Revoking at once makes Chrome save the file under a random id.
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:pdf");
+    click.mockRestore();
+    vi.useRealTimers();
   });
 });
