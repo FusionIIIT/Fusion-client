@@ -80,7 +80,8 @@ function StudentTable({
   selectedBatch,
 }) {
   return (
-    <ScrollArea style={{ height: "70vh", width: "100%" }}>
+    // Fills the space the popup leaves it; both scrollbars always shown.
+    <ScrollArea h="100%" w="100%" type="always" offsetScrollbars>
       <Table
         striped
         highlightOnHover
@@ -127,6 +128,8 @@ function StudentTable({
                   padding: "16px 12px",
                   textAlign: "center",
                   color: "#1e293b",
+                  // Opaque, so rows scrolled under the frozen header don't show through.
+                  backgroundColor: "#f8fafc",
                   minWidth: column.minWidth,
                   fontWeight: "bold",
                   fontSize: "13px",
@@ -151,6 +154,7 @@ function StudentTable({
                 padding: "16px 12px",
                 textAlign: "center",
                 color: "#1e293b",
+                backgroundColor: "#f8fafc",
                 minWidth: "150px",
                 fontWeight: "bold",
                 fontSize: "13px",
@@ -181,6 +185,7 @@ function StudentTable({
                 padding: "16px 12px",
                 textAlign: "center",
                 color: "#1e293b",
+                backgroundColor: "#f8fafc",
                 minWidth: "150px",
                 fontWeight: "bold",
                 fontSize: "13px",
