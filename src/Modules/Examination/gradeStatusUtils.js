@@ -23,3 +23,9 @@ export const formatSubmittedAt = (value) => {
   const hour12 = String(h % 12 || 12).padStart(2, "0");
   return `${day} ${MONTHS[Number(month) - 1]} ${year}, ${hour12}:${minute} ${h < 12 ? "AM" : "PM"}`;
 };
+
+// Only the Dean Academic may reopen submitted grades. Academic admins see the
+// Grade Status page too, but not the Resubmission column or its export field.
+// The backend enforces the same rule on the roles the account holds.
+export const RESUBMISSION_ROLE = "Dean Academic";
+export const canAllowResubmission = (role) => role === RESUBMISSION_ROLE;

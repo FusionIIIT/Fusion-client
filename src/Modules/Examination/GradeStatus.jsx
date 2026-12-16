@@ -27,13 +27,14 @@ import {
   get_student_grades_academic_years,
   download_grades_prof,
 } from "./routes/examinationRoutes.jsx";
-import { formatSubmittedAt } from "./gradeStatusUtils";
+import { canAllowResubmission, formatSubmittedAt } from "./gradeStatusUtils";
 import GradeStatusBadge from "./GradeStatusBadge";
 import { saveBlob } from "./gradeSheetPdf";
 import AllowResubmissionModal from "./AllowResubmissionModal";
 
 export default function GradeStatus() {
   const userRole = useSelector((state) => state.user.role);
+  const showResubmission = canAllowResubmission(userRole);
   const [gradeStatusData, setGradeStatusData] = useState([]);
   const [academicYears, setAcademicYears] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -263,7 +264,7 @@ export default function GradeStatus() {
       "Submitted",
       "Submitted At",
       "Verified",
-      "Resubmission Open",
+      ...(showResubmission ? ["Resubmission Open"] : []),
       "Validated",
     ];
     const csvContent = [
@@ -278,7 +279,7 @@ export default function GradeStatus() {
           course.submitted,
           `"${formatSubmittedAt(course.submitted_at)}"`,
           course.verified,
-          course.resubmit_open ? "Yes" : "No",
+          ...(showResubmission ? [course.resubmit_open ? "Yes" : "No"] : []),
           course.validated,
         ].join(","),
       ),
@@ -359,28 +360,30 @@ export default function GradeStatus() {
         <Table.Td>
           <GradeStatusBadge status={course.validated} type="validated" />
         </Table.Td>
-        <Table.Td>
-          {course.submitted !== "Submitted" && (
-            <Text size="xs" c="dimmed">
-              —
-            </Text>
-          )}
-          {course.submitted === "Submitted" && course.resubmit_open && (
-            <Badge color="yellow" variant="light" size="sm">
-              Open
-            </Badge>
-          )}
-          {course.submitted === "Submitted" && !course.resubmit_open && (
-            <Button
-              size="compact-xs"
-              variant="light"
-              color="orange"
-              onClick={() => setResubmitRow(course)}
-            >
-              Allow
-            </Button>
-          )}
-        </Table.Td>
+        {showResubmission && (
+          <Table.Td>
+            {course.submitted !== "Submitted" && (
+              <Text size="xs" c="dimmed">
+                —
+              </Text>
+            )}
+            {course.submitted === "Submitted" && course.resubmit_open && (
+              <Badge color="yellow" variant="light" size="sm">
+                Open
+              </Badge>
+            )}
+            {course.submitted === "Submitted" && !course.resubmit_open && (
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="orange"
+                onClick={() => setResubmitRow(course)}
+              >
+                Allow
+              </Button>
+            )}
+          </Table.Td>
+        )}
       </Table.Tr>
     ));
 
@@ -396,7 +399,7 @@ export default function GradeStatus() {
             <Table.Th>Submitted</Table.Th>
             <Table.Th>Verified</Table.Th>
             <Table.Th>Validated</Table.Th>
-            <Table.Th>Resubmission</Table.Th>
+            {showResubmission && <Table.Th>Resubmission</Table.Th>}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>{rows}</Table.Tbody>
@@ -559,7 +562,7 @@ export default function GradeStatus() {
           )}
       </Paper>
       <AllowResubmissionModal
-        opened={resubmitRow !== null}
+        opened={showResubmission && resubmitRow !== null}
         onClose={() => setResubmitRow(null)}
         offerings={resubmitRow ? [resubmitRow] : []}
         academicYear={selectedAcademicYear}
