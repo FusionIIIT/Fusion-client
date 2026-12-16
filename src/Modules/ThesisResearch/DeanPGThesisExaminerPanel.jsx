@@ -13,6 +13,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
+import { useSearchParams } from "react-router-dom";
 import {
   Card,
   Title,
@@ -26,10 +27,12 @@ import {
   Select,
   Stack,
   Divider,
+  SegmentedControl,
 } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import { IconAlertCircle } from "@tabler/icons-react";
 import axios from "axios";
+import { dashboardStart } from "../../lib/termFilter";
 import {
   deanThesisExaminerPanelDashboardRoute,
   deanRankAndInviteExaminerPanelRoute,
@@ -181,6 +184,11 @@ PanelCard.propTypes = {
 };
 
 export default function DeanPGThesisExaminerPanel() {
+  // The dashboard card opens the panels awaiting the Dean's ranking.
+  const [searchParams] = useSearchParams();
+  const [show, setShow] = useState(
+    dashboardStart(searchParams).fromDashboard ? "pending" : "all",
+  );
   const [panels, setPanels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -206,12 +214,15 @@ export default function DeanPGThesisExaminerPanel() {
 
   const groups = useMemo(() => {
     const map = new Map();
-    panels.forEach((panel) => {
-      if (!map.has(panel.group_name)) map.set(panel.group_name, []);
-      map.get(panel.group_name).push(panel);
-    });
+    panels
+      .filter((panel) => show === "all" || panel.status === "dean_pending")
+      .forEach((panel) => {
+        if (!map.has(panel.group_name)) map.set(panel.group_name, []);
+        map.get(panel.group_name).push(panel);
+      });
     return Array.from(map.entries());
-  }, [panels]);
+  }, [panels, show]);
+  const awaiting = panels.filter((p) => p.status === "dean_pending").length;
 
   if (loading) {
     return (
@@ -232,9 +243,20 @@ export default function DeanPGThesisExaminerPanel() {
   return (
     <Stack mt="md">
       <Title order={5}>PG Thesis Examiner Panels</Title>
+      <SegmentedControl
+        value={show}
+        onChange={setShow}
+        data={[
+          { value: "pending", label: `Awaiting your ranking (${awaiting})` },
+          { value: "all", label: `All panels (${panels.length})` },
+        ]}
+        style={{ alignSelf: "flex-start" }}
+      />
       {groups.length === 0 ? (
         <Text size="sm" c="dimmed">
-          No examiner panels submitted by HOD yet.
+          {show === "pending"
+            ? "No panels are waiting for your ranking."
+            : "No examiner panels submitted by HOD yet."}
         </Text>
       ) : (
         groups.map(([groupName, groupPanels]) => (

@@ -14,9 +14,9 @@ import { useNavigate } from "react-router-dom";
 import { usePendingCounts } from "./usePendingCounts";
 import classes from "./PendingWork.module.css";
 
-export default function PendingWork({ reachablePaths }) {
+export default function PendingWork({ reachablePaths, role }) {
   const navigate = useNavigate();
-  const { queues, counts, settled } = usePendingCounts(reachablePaths);
+  const { queues, counts, settled } = usePendingCounts(reachablePaths, role);
 
   if (!queues.length) return null;
 
@@ -42,7 +42,7 @@ export default function PendingWork({ reachablePaths }) {
           return (
             <UnstyledButton
               key={queue.key}
-              onClick={() => navigate(queue.to)}
+              onClick={() => navigate(queue.link ?? queue.to)}
               className={classes.card}
               data-empty={!loading && count === 0 ? "true" : undefined}
             >
@@ -67,4 +67,5 @@ export default function PendingWork({ reachablePaths }) {
 
 PendingWork.propTypes = {
   reachablePaths: PropTypes.arrayOf(PropTypes.string).isRequired,
+  role: PropTypes.string,
 };

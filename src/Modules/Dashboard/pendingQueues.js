@@ -2,8 +2,11 @@ import {
   FAC_PENDING_URL,
   adminPendingCountsRoute,
   deanThesisExaminerPanelDashboardRoute,
+  hodDashboardRoute,
   supervisorDashboardRoute,
 } from "../../routes/academicRoutes";
+import { dashboardLink } from "../../lib/termFilter";
+import { HOD_ROLES, matchesRole } from "../../ui/nav/roles";
 
 const listLength = (rows) => (Array.isArray(rows) ? rows.length : 0);
 
@@ -11,11 +14,20 @@ const adminCount = (key) => (data) => Number(data?.counts?.[key]) || 0;
 
 export const PENDING_QUEUES = [
   {
-    key: "swayam",
-    label: "Swayam requests",
+    key: "swayamReplace",
+    label: "Swayam replacement requests",
     to: "/academics/swayam",
+    type: "replace",
     url: adminPendingCountsRoute,
-    count: adminCount("swayam"),
+    count: adminCount("swayamReplace"),
+  },
+  {
+    key: "swayamExtra",
+    label: "Swayam extra credit requests",
+    to: "/academics/swayam",
+    type: "extra",
+    url: adminPendingCountsRoute,
+    count: adminCount("swayamExtra"),
   },
   {
     key: "add",
@@ -42,6 +54,7 @@ export const PENDING_QUEUES = [
     key: "phdCourses",
     label: "PG / Ph.D. course requests",
     to: "/academics/thesis-course-requests",
+    type: "course",
     url: adminPendingCountsRoute,
     count: adminCount("phdCourses"),
   },
@@ -49,6 +62,7 @@ export const PENDING_QUEUES = [
     key: "thesisEnrolments",
     label: "Thesis enrolments",
     to: "/academics/thesis-course-requests",
+    type: "thesis",
     url: adminPendingCountsRoute,
     count: adminCount("thesisEnrolments"),
   },
@@ -56,6 +70,7 @@ export const PENDING_QUEUES = [
     key: "progressSeminars",
     label: "Progress seminar enrolments",
     to: "/academics/thesis-course-requests",
+    type: "seminar",
     url: adminPendingCountsRoute,
     count: adminCount("progressSeminars"),
   },
@@ -63,6 +78,7 @@ export const PENDING_QUEUES = [
     key: "teachingCredits",
     label: "Teaching credit enrolments",
     to: "/academics/thesis-course-requests",
+    type: "teaching_credit",
     url: adminPendingCountsRoute,
     count: adminCount("teachingCredits"),
   },
@@ -70,7 +86,17 @@ export const PENDING_QUEUES = [
     key: "thesisTopics",
     label: "Thesis topics to review",
     to: "/thesis-research/thesis-review",
+    // An HOD's Thesis Review page is the HOD queue (next card).
+    notRoles: HOD_ROLES,
     url: supervisorDashboardRoute,
+    count: (data) => listLength(data?.pending),
+  },
+  {
+    key: "hodThesisTopics",
+    label: "Thesis topics to review",
+    to: "/thesis-research/thesis-review",
+    roles: HOD_ROLES,
+    url: hodDashboardRoute,
     count: (data) => listLength(data?.pending),
   },
   {
@@ -92,9 +118,21 @@ export const PENDING_QUEUES = [
   },
 ];
 
-export function queuesFor(reachablePaths) {
+// Each card opens its page on all pending items (and, where the page shows
+// one kind at a time, on the kind the card counts), so the list matches.
+PENDING_QUEUES.forEach((queue) => {
+  // eslint-disable-next-line no-param-reassign
+  queue.link = dashboardLink(queue.to, queue.type ? { type: queue.type } : {});
+});
+
+export function queuesFor(reachablePaths, role) {
   const reachable = new Set(reachablePaths);
-  return PENDING_QUEUES.filter((queue) => reachable.has(queue.to));
+  return PENDING_QUEUES.filter(
+    (queue) =>
+      reachable.has(queue.to) &&
+      (!queue.roles || matchesRole(role, queue.roles)) &&
+      (!queue.notRoles || !matchesRole(role, queue.notRoles)),
+  );
 }
 
 // Queues that read the same endpoint share one request.

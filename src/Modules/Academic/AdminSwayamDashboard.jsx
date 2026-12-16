@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Tabs,
   Table,
@@ -35,6 +36,7 @@ import {
 } from "../../routes/academicRoutes";
 import Stamp from "../../components/Stamp";
 import { buildSessionOptions } from "../../lib/academicYear";
+import { ALL, dashboardStart, termParams, withAll } from "../../lib/termFilter";
 
 const SEMESTER_CHOICES = [
   { value: "Odd Semester", label: "Odd Semester" },
@@ -42,10 +44,17 @@ const SEMESTER_CHOICES = [
   { value: "Summer Semester", label: "Summer Semester" },
 ];
 
-const generateAcademicYears = () => buildSessionOptions(new Date().getFullYear());
+const generateAcademicYears = () =>
+  buildSessionOptions(new Date().getFullYear());
 
-const AdminSwayamDashboard = () => {
-  const [activeRequestTab, setActiveRequestTab] = useState("replace");
+function AdminSwayamDashboard() {
+  // A dashboard card opens this page on all pending requests of every term,
+  // on the tab (replacement or extra credits) the card counts.
+  const [searchParams] = useSearchParams();
+  const start = dashboardStart(searchParams);
+  const [activeRequestTab, setActiveRequestTab] = useState(
+    start.type === "extra" ? "extra_credits" : "replace",
+  );
   const [activeStatusTab, setActiveStatusTab] = useState("pending");
   const [requests, setRequests] = useState([]);
   const [counts, setCounts] = useState({
@@ -56,10 +65,17 @@ const AdminSwayamDashboard = () => {
   });
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [academicYear, setAcademicYear] = useState("");
-  const [semesterType, setSemesterType] = useState("");
+  const [academicYear, setAcademicYear] = useState(
+    start.fromDashboard ? ALL : "",
+  );
+  const [semesterType, setSemesterType] = useState(
+    start.fromDashboard ? ALL : "",
+  );
   const [semesterNo, setSemesterNo] = useState("");
-  const academicYears = useMemo(() => generateAcademicYears(), []);
+  const academicYears = useMemo(
+    () => withAll(generateAcademicYears(), "All years"),
+    [],
+  );
 
   // Distinct semesters in the current request list, for the semester-wise filter.
   const semesterOptions = useMemo(
@@ -81,10 +97,6 @@ const AdminSwayamDashboard = () => {
         : requests,
     [requests, semesterNo],
   );
-
-  useEffect(() => {
-    fetchRequests();
-  }, [activeRequestTab, activeStatusTab, academicYear, semesterType]);
 
   const fetchRequests = async () => {
     if (!academicYear || !semesterType) {
@@ -110,7 +122,14 @@ const AdminSwayamDashboard = () => {
             : "Rejected";
 
       const response = await fetch(
-        `${adminSwayamListRequestsRoute}?request_type=${requestType}&status=${statusParam}&academic_year=${academicYear}&semester_type=${semesterType}`,
+        `${adminSwayamListRequestsRoute}?${new URLSearchParams(
+          termParams({
+            request_type: requestType,
+            status: statusParam,
+            academic_year: academicYear,
+            semester_type: semesterType,
+          }),
+        )}`,
         {
           headers: {
             Authorization: `Token ${token}`,
@@ -138,6 +157,10 @@ const AdminSwayamDashboard = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchRequests();
+  }, [activeRequestTab, activeStatusTab, academicYear, semesterType]);
 
   const handleAction = async (requestId, action) => {
     try {
@@ -204,16 +227,21 @@ const AdminSwayamDashboard = () => {
       };
       const endpoint = endpointMap[action];
 
-      for (const id of selectedIds) {
-        await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            Authorization: `Token ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ request_id: id }),
-        });
-      }
+      // One request at a time, in order, as before.
+      await selectedIds.reduce(
+        (previous, id) =>
+          previous.then(() =>
+            fetch(endpoint, {
+              method: "POST",
+              headers: {
+                Authorization: `Token ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ request_id: id }),
+            }),
+          ),
+        Promise.resolve(),
+      );
 
       showNotification({
         title: "Success",
@@ -481,7 +509,7 @@ const AdminSwayamDashboard = () => {
             <Select
               label="Semester Type"
               placeholder="Select semester"
-              data={SEMESTER_CHOICES}
+              data={withAll(SEMESTER_CHOICES, "All semester types")}
               value={semesterType}
               onChange={setSemesterType}
             />
@@ -722,6 +750,6 @@ const AdminSwayamDashboard = () => {
       </Tabs>
     </>
   );
-};
+}
 
 export default AdminSwayamDashboard;

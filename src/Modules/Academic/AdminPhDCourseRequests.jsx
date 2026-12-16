@@ -17,6 +17,7 @@ import {
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import { programmesForRole } from "../../ui/nav/roles";
 import RequestDetail from "./components/RequestDetail";
 import { sourceNote } from "./lib/blSlot";
@@ -35,6 +36,7 @@ import {
   adminRejectTeachingCreditEnrollmentsRoute,
 } from "../../routes/academicRoutes";
 import { getApiErrorMessage } from "../../helper/apiError";
+import { ALL, dashboardStart, termParams, withAll } from "../../lib/termFilter";
 
 const TYPE_LABEL = {
   course: "Course",
@@ -127,7 +129,14 @@ export default function AdminPhDCourseRequests() {
   const [programmeCategory, setProgrammeCategory] = useState(
     lockedProgramme ?? "",
   );
-  const [semester, setSemester] = useState("");
+  // A dashboard card opens this page on all pending items of every
+  // semester, showing only the kind (course, thesis, ...) the card counts.
+  const [searchParams] = useSearchParams();
+  const start = dashboardStart(searchParams);
+  const [semester, setSemester] = useState(start.fromDashboard ? ALL : "");
+  const [requestType, setRequestType] = useState(
+    start.fromDashboard && TYPE_LABEL[start.type] ? start.type : "",
+  );
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -147,7 +156,7 @@ export default function AdminPhDCourseRequests() {
     setError(null);
     setSelectedKeys(new Set());
     try {
-      const params = { semester };
+      const params = termParams({ semester });
       const [courseRes, thesisRes, seminarRes, teachingCreditRes] =
         await Promise.all([
           axios.get(phdAdminListCourseRequestsRoute, {
@@ -179,9 +188,7 @@ export default function AdminPhDCourseRequests() {
       ];
       setRows(merged);
     } catch (err) {
-      setError(
-        getApiErrorMessage(err, "Failed to load requests"),
-      );
+      setError(getApiErrorMessage(err, "Failed to load requests"));
     } finally {
       setLoading(false);
     }
@@ -193,10 +200,12 @@ export default function AdminPhDCourseRequests() {
 
   const categoryFilteredRows = useMemo(
     () =>
-      programmeCategory
-        ? rows.filter((r) => r.programmeCategory === programmeCategory)
-        : rows,
-    [rows, programmeCategory],
+      rows
+        .filter((r) =>
+          programmeCategory ? r.programmeCategory === programmeCategory : true,
+        )
+        .filter((r) => (requestType ? r.type === requestType : true)),
+    [rows, programmeCategory, requestType],
   );
   const pendingRows = useMemo(
     () => categoryFilteredRows.filter((r) => r.status === "pending"),
@@ -338,7 +347,7 @@ export default function AdminPhDCourseRequests() {
     <>
       <Card>
         <Stack gap="md">
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label="Programme"
               placeholder="All (PG + PhD)"
@@ -360,12 +369,29 @@ export default function AdminPhDCourseRequests() {
             <Select
               label="Semester"
               placeholder="Select semester"
-              data={Array.from({ length: 10 }, (_, i) => ({
-                value: String(i + 1),
-                label: `Semester ${i + 1}`,
-              }))}
+              data={withAll(
+                Array.from({ length: 10 }, (_, i) => ({
+                  value: String(i + 1),
+                  label: `Semester ${i + 1}`,
+                })),
+                "All semesters",
+              )}
               value={semester}
               onChange={setSemester}
+            />
+            <Select
+              label="Type"
+              placeholder="All types"
+              data={Object.entries(TYPE_LABEL).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              value={requestType || null}
+              onChange={(value) => {
+                setRequestType(value || "");
+                setSelectedKeys(new Set());
+              }}
+              clearable
             />
             <TextInput
               label="Remarks (optional)"

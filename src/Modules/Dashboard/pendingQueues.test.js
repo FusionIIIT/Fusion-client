@@ -7,6 +7,8 @@ const queue = (key) => PENDING_QUEUES.find((q) => q.key === key);
 const ADMIN_COUNTS = {
   counts: {
     swayam: 12,
+    swayamReplace: 9,
+    swayamExtra: 3,
     add: 5,
     drop: 2,
     replacement: 1,
@@ -24,7 +26,7 @@ describe("queuesFor", () => {
       "/academics/add-bl-courses",
       "/dashboard",
     ]).map((q) => q.key);
-    expect(keys).toEqual(["swayam", "add"]);
+    expect(keys).toEqual(["swayamReplace", "swayamExtra", "add"]);
   });
 
   it("offers nothing to a role with no pages", () => {
@@ -37,6 +39,58 @@ describe("queuesFor", () => {
       expect(q.to.startsWith("/")).toBe(true);
       expect(typeof q.count).toBe("function");
     });
+  });
+});
+
+describe("thesis topics card follows the role", () => {
+  const REVIEW = "/thesis-research/thesis-review";
+
+  it("counts the HOD review page's pending topics for an HOD", () => {
+    const keys = queuesFor([REVIEW], "HOD (CSE)").map((q) => q.key);
+    expect(keys).toEqual(["hodThesisTopics"]);
+    expect(
+      queue("hodThesisTopics").count({ pending: [1, 2], approved: [3] }),
+    ).toBe(2);
+  });
+
+  it("counts the supervisor's own topics for faculty", () => {
+    const keys = queuesFor([REVIEW], "Assistant Professor").map((q) => q.key);
+    expect(keys).toEqual(["thesisTopics"]);
+  });
+});
+
+describe("card links", () => {
+  it("opens every card's page on all pending items", () => {
+    PENDING_QUEUES.forEach((q) => {
+      const url = new URL(q.link, "https://x");
+      expect(url.pathname).toBe(q.to);
+      expect(url.searchParams.get("view")).toBe("pending");
+    });
+  });
+
+  it("opens the Swayam tab the count is for", () => {
+    expect(queue("swayamReplace").link).toBe(
+      "/academics/swayam?view=pending&type=replace",
+    );
+    expect(queue("swayamExtra").link).toBe(
+      "/academics/swayam?view=pending&type=extra",
+    );
+    expect(queue("swayamReplace").count(ADMIN_COUNTS)).toBe(9);
+    expect(queue("swayamExtra").count(ADMIN_COUNTS)).toBe(3);
+  });
+
+  it("opens the PG/Ph.D. page on the request type the count is for", () => {
+    const types = {
+      phdCourses: "course",
+      thesisEnrolments: "thesis",
+      progressSeminars: "seminar",
+      teachingCredits: "teaching_credit",
+    };
+    Object.entries(types).forEach(([key, type]) =>
+      expect(
+        new URL(queue(key).link, "https://x").searchParams.get("type"),
+      ).toBe(type),
+    );
   });
 });
 
@@ -66,7 +120,7 @@ describe("requestsFor", () => {
 
 describe("counting a queue", () => {
   it("reads each admin queue from the shared counts payload", () => {
-    expect(queue("swayam").count(ADMIN_COUNTS)).toBe(12);
+    expect(queue("swayamReplace").count(ADMIN_COUNTS)).toBe(9);
     expect(queue("drop").count(ADMIN_COUNTS)).toBe(2);
     expect(queue("phdCourses").count(ADMIN_COUNTS)).toBe(330);
     expect(queue("teachingCredits").count(ADMIN_COUNTS)).toBe(0);

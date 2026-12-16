@@ -3,8 +3,11 @@ import axios from "axios";
 
 import { queuesFor, requestsFor } from "./pendingQueues";
 
-export function usePendingCounts(reachablePaths) {
-  const queues = useMemo(() => queuesFor(reachablePaths), [reachablePaths]);
+export function usePendingCounts(reachablePaths, role) {
+  const queues = useMemo(
+    () => queuesFor(reachablePaths, role),
+    [reachablePaths, role],
+  );
   const [counts, setCounts] = useState({});
   const [settled, setSettled] = useState([]);
 
