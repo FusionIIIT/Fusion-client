@@ -162,6 +162,11 @@ function ProfileComponent({ data, record, onRecordChange, readOnly = false }) {
             <Field label="Mail ID">
               <ReadOnlyValue>{profileData.mailId || "—"}</ReadOnlyValue>
             </Field>
+            {data.profile?.pf_no && (
+              <Field label="PF No.">
+                <ReadOnlyValue>{data.profile.pf_no}</ReadOnlyValue>
+              </Field>
+            )}
             <Field label="Address" span={FULL}>
               {isEditing ? (
                 <TextInput
@@ -194,6 +199,7 @@ ProfileComponent.propTypes = {
       address: PropTypes.string,
       phone_no: PropTypes.number,
       user_type: PropTypes.string,
+      pf_no: PropTypes.string,
     }),
     current: PropTypes.arrayOf(
       PropTypes.shape({

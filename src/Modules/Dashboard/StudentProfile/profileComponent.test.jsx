@@ -33,4 +33,21 @@ describe("ProfileComponent", () => {
       screen.queryByRole("button", { name: "Edit" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows the PF No. of an employee", () => {
+    render(
+      <MantineProvider theme={theme}>
+        <ProfileComponent
+          data={{ ...DATA, profile: { ...DATA.profile, pf_no: "1018" } }}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByText("PF No.")).toBeInTheDocument();
+    expect(screen.getByText("1018")).toBeInTheDocument();
+  });
+
+  it("has no PF No. line when there is none", () => {
+    show(false);
+    expect(screen.queryByText("PF No.")).not.toBeInTheDocument();
+  });
 });
