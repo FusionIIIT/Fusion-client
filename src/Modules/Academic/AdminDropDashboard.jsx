@@ -19,6 +19,7 @@ import {
 import { showNotification } from "@mantine/notifications";
 import { IconTrash } from "@tabler/icons-react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 
 import {
   adminListDropRequestsRoute,
@@ -26,6 +27,7 @@ import {
   deleteDropRequestsRoute,
 } from "../../routes/academicRoutes";
 import { buildSessionOptions } from "../../lib/academicYear";
+import { ALL, dashboardStart, termParams, withAll } from "../../lib/termFilter";
 import { getApiErrorMessage } from "../../helper/apiError";
 
 const SEMESTER_CHOICES = [
@@ -34,11 +36,15 @@ const SEMESTER_CHOICES = [
   { value: "Summer Semester", label: "Summer Semester" },
 ];
 
-const generateAcademicYears = () => buildSessionOptions(new Date().getFullYear());
+const generateAcademicYears = () =>
+  buildSessionOptions(new Date().getFullYear());
 
 export default function AdminDropDashboard() {
-  const [year, setYear] = useState("");
-  const [semester, setSemester] = useState("");
+  // A dashboard card opens this page on all pending requests of every term.
+  const [searchParams] = useSearchParams();
+  const { fromDashboard } = dashboardStart(searchParams);
+  const [year, setYear] = useState(fromDashboard ? ALL : "");
+  const [semester, setSemester] = useState(fromDashboard ? ALL : "");
   const [semesterNo, setSemesterNo] = useState("");
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -49,7 +55,10 @@ export default function AdminDropDashboard() {
   const [deleteModal, setDeleteModal] = useState({ open: false, ids: [] });
   const [deleting, setDeleting] = useState(false);
 
-  const academicYears = useMemo(() => generateAcademicYears(), []);
+  const academicYears = useMemo(
+    () => withAll(generateAcademicYears(), "All years"),
+    [],
+  );
 
   const fetchRequests = useCallback(async () => {
     if (!year || !semester) return;
@@ -66,13 +75,12 @@ export default function AdminDropDashboard() {
 
     try {
       const { data } = await axios.get(adminListDropRequestsRoute, {
-        params: { academic_year: year, semester_type: semester },
+        params: termParams({ academic_year: year, semester_type: semester }),
         headers: { Authorization: `Token ${token}` },
       });
       setRequests(Array.isArray(data) ? data : []);
     } catch (err) {
-      const errorMsg =
-        getApiErrorMessage(err);
+      const errorMsg = getApiErrorMessage(err);
       setError(errorMsg || "Failed to load requests");
     } finally {
       setLoading(false);
@@ -86,7 +94,8 @@ export default function AdminDropDashboard() {
   const toggleSelection = useCallback((id) => {
     setSelectedIds((prev) => {
       const newSet = new Set(prev);
-      newSet.has(id) ? newSet.delete(id) : newSet.add(id);
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
       return newSet;
     });
   }, []);
@@ -348,7 +357,7 @@ export default function AdminDropDashboard() {
             <Select
               label="Semester Type"
               placeholder="Select semester"
-              data={SEMESTER_CHOICES}
+              data={withAll(SEMESTER_CHOICES, "All semester types")}
               value={semester}
               onChange={setSemester}
             />

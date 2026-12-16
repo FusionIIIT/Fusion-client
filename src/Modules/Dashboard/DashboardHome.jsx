@@ -80,7 +80,7 @@ export default function DashboardHome() {
   return (
     <ModulePage title={`Welcome, ${username}`}>
       <Stack gap="lg">
-        <PendingWork reachablePaths={reachablePaths} />
+        <PendingWork reachablePaths={reachablePaths} role={role} />
 
         {!moduleCount && (
           <Card padding="lg">

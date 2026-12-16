@@ -116,7 +116,7 @@ export function Layout({ children = null }) {
     () => flattenNavLinks(navGroups).map((link) => link.to),
     [navGroups],
   );
-  const { queues, counts } = usePendingCounts(reachablePaths);
+  const { queues, counts } = usePendingCounts(reachablePaths, role);
   const navCounts = useMemo(
     () => countsByPath(queues, counts),
     [queues, counts],
