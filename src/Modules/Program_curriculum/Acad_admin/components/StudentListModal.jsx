@@ -65,19 +65,26 @@ function StudentListModal({
       size="90vw"
       centered
       padding="md"
+      // Fixed-height popup: only the table scrolls, so its header row and its
+      // left-right scrollbar stay on screen instead of scrolling away with the popup.
       styles={{
-        modal: {
+        content: {
           maxWidth: "95vw",
-          maxHeight: "90vh",
+          height: "90vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
         },
         body: {
           padding: "20px",
-          maxHeight: "75vh",
-          overflow: "auto",
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
         },
       }}
     >
-      <Stack gap="md">
+      <Stack gap="md" style={{ flex: 1, minHeight: 0 }}>
         {selectedBatch && (
           <Card withBorder padding="md" style={{ backgroundColor: "#f8f9fa" }}>
             <Grid>
@@ -238,6 +245,8 @@ function StudentListModal({
               borderRadius: "8px",
               overflow: "hidden",
               boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+              flex: 1,
+              minHeight: 0,
             }}
           >
             <StudentTable
