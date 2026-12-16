@@ -85,4 +85,12 @@ describe("installRoleHeader", () => {
     expect(roleOf(seen[1])).toBeFalsy();
     expect(roleOf(seen[2])).toBeFalsy();
   });
+
+  it("leaves out a role a browser cannot send as a header, so the write still goes", async () => {
+    const { instance, seen } = recordingAxios();
+    const eject = installRoleHeader(fakeStore("HOD – CSE"), instance, HOST);
+    await instance.post("/examination/api/x/", {});
+    expect(roleOf(seen[0])).toBeUndefined();
+    eject();
+  });
 });

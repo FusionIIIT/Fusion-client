@@ -8,6 +8,9 @@ import { host } from "../routes/globalRoutes";
 
 const WRITES = ["POST", "PUT", "PATCH", "DELETE"];
 const NO_ROLE = ["", "Guest-User"];
+// A header value outside Latin-1 (an en dash, Hindi) makes the browser refuse the
+// whole request; such a role is left out and the server falls back to the request body.
+const HEADER_SAFE = /^[\x20-\x7e\xa0-\xff]*$/;
 
 function isRelative(url) {
   return url.startsWith("/") && !url.startsWith("//");
@@ -35,6 +38,7 @@ export function installRoleHeader(
     if (
       WRITES.includes(method) &&
       !NO_ROLE.includes(role) &&
+      HEADER_SAFE.test(role) &&
       isFusion(url, apiHost)
     ) {
       config.headers.set("X-Fusion-Role", role);
