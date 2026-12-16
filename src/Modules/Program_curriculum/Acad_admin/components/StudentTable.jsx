@@ -79,12 +79,10 @@ function StudentTable({
   selectedBatch,
 }) {
   return (
-    // The table's own box is the one scroll area for both directions, so the
-    // header row sticks to its top and the left-right scrollbar sits at the
-    // bottom of the visible area. (index.css gives any element holding a
-    // <table> overflow-x: auto; inside another scroll area that made a second,
-    // full-height scroller and the header and scrollbar scrolled away.)
-    <div style={{ height: "100%", width: "100%", overflow: "auto" }}>
+    // Not a scroll area: the popup body scrolls, so the header row sticks to
+    // the top of the popup. (index.css gives any element holding a <table>
+    // overflow-x: auto; that would make this box a second scroller.)
+    <div style={{ overflow: "visible" }}>
       <Table
         striped
         highlightOnHover

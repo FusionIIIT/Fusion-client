@@ -24,6 +24,14 @@ import {
 } from "../AdminUpcomingBatchesUtils";
 import StudentTable from "./StudentTable";
 
+// The visible width of the popup body, less the 20px padding on each side;
+// sticky so it stays in view when the table is scrolled sideways.
+const STAY_IN_VIEW = {
+  position: "sticky",
+  left: "20px",
+  width: "calc(100cqw - 40px)",
+};
+
 function StudentListModal({
   opened,
   onClose,
@@ -65,8 +73,10 @@ function StudentListModal({
       size="90vw"
       centered
       padding="md"
-      // Fixed-height popup: only the table scrolls, so its header row and its
-      // left-right scrollbar stay on screen instead of scrolling away with the popup.
+      // The popup body is the one scroll area, in both directions: the batch
+      // details and search bar scroll away upwards, the table's header row then
+      // sticks to the top, and the left-right scrollbar stays at the bottom of
+      // the popup. The details and search bar keep still when scrolling sideways.
       styles={{
         content: {
           maxWidth: "95vw",
@@ -76,17 +86,22 @@ function StudentListModal({
           overflow: "hidden",
         },
         body: {
-          padding: "20px",
+          padding: 0,
           flex: 1,
           minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
+          overflow: "auto",
+          // Lets the parts below size themselves to the visible width (cqw).
+          containerType: "inline-size",
         },
       }}
     >
-      <Stack gap="md" style={{ flex: 1, minHeight: 0 }}>
+      <Stack gap="md" style={{ width: "max-content", padding: "20px" }}>
         {selectedBatch && (
-          <Card withBorder padding="md" style={{ backgroundColor: "#f8f9fa" }}>
+          <Card
+            withBorder
+            padding="md"
+            style={{ backgroundColor: "#f8f9fa", ...STAY_IN_VIEW }}
+          >
             <Grid>
               <Grid.Col span={6}>
                 <Text size="sm">
@@ -125,6 +140,7 @@ function StudentListModal({
             borderRadius: "8px",
             padding: "20px",
             border: "1px solid #e2e8f0",
+            ...STAY_IN_VIEW,
           }}
         >
           <Group justify="space-between" align="center">
@@ -243,10 +259,13 @@ function StudentListModal({
             style={{
               border: "1px solid #e0e0e0",
               borderRadius: "8px",
-              overflow: "hidden",
+              // clip, not hidden: hidden would make this a scroll area of its
+              // own and the header row would stop sticking to the popup.
+              overflow: "clip",
               boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-              flex: 1,
-              minHeight: 0,
+              // As narrow as the columns allow, but at least the visible width.
+              width: "min-content",
+              minWidth: "calc(100cqw - 40px)",
             }}
           >
             <StudentTable
@@ -267,7 +286,11 @@ function StudentListModal({
         ) : (
           <Paper
             padding="xl"
-            style={{ textAlign: "center", backgroundColor: "#f8f9fa" }}
+            style={{
+              textAlign: "center",
+              backgroundColor: "#f8f9fa",
+              ...STAY_IN_VIEW,
+            }}
           >
             <Text size="lg" c="dimmed">
               No students found in this batch
