@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSubmittedAt } from "./gradeStatusUtils";
+import { canAllowResubmission, formatSubmittedAt } from "./gradeStatusUtils";
 
 describe("formatSubmittedAt", () => {
   it("shows the date and the 12-hour time as sent (IST)", () => {
@@ -27,5 +27,21 @@ describe("formatSubmittedAt", () => {
     expect(formatSubmittedAt(null)).toBe("");
     expect(formatSubmittedAt(undefined)).toBe("");
     expect(formatSubmittedAt("not a date")).toBe("");
+  });
+});
+
+describe("canAllowResubmission", () => {
+  it("is only for the Dean Academic role", () => {
+    expect(canAllowResubmission("Dean Academic")).toBe(true);
+    [
+      "acadadmin",
+      "studentacadadmin",
+      "Acad UG",
+      "Acad PG",
+      "Acad Ph.D.",
+      "",
+      undefined,
+      null,
+    ].forEach((role) => expect(canAllowResubmission(role)).toBe(false));
   });
 });
