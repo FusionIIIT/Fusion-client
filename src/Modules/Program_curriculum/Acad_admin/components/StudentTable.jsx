@@ -4,7 +4,6 @@ import {
   Badge,
   Checkbox,
   Flex,
-  ScrollArea,
   Select,
   Table,
 } from "@mantine/core";
@@ -80,8 +79,12 @@ function StudentTable({
   selectedBatch,
 }) {
   return (
-    // Fills the space the popup leaves it; both scrollbars always shown.
-    <ScrollArea h="100%" w="100%" type="always" offsetScrollbars>
+    // The table's own box is the one scroll area for both directions, so the
+    // header row sticks to its top and the left-right scrollbar sits at the
+    // bottom of the visible area. (index.css gives any element holding a
+    // <table> overflow-x: auto; inside another scroll area that made a second,
+    // full-height scroller and the header and scrollbar scrolled away.)
+    <div style={{ height: "100%", width: "100%", overflow: "auto" }}>
       <Table
         striped
         highlightOnHover
@@ -128,8 +131,6 @@ function StudentTable({
                   padding: "16px 12px",
                   textAlign: "center",
                   color: "#1e293b",
-                  // Opaque, so rows scrolled under the frozen header don't show through.
-                  backgroundColor: "#f8fafc",
                   minWidth: column.minWidth,
                   fontWeight: "bold",
                   fontSize: "13px",
@@ -154,7 +155,6 @@ function StudentTable({
                 padding: "16px 12px",
                 textAlign: "center",
                 color: "#1e293b",
-                backgroundColor: "#f8fafc",
                 minWidth: "150px",
                 fontWeight: "bold",
                 fontSize: "13px",
@@ -185,7 +185,6 @@ function StudentTable({
                 padding: "16px 12px",
                 textAlign: "center",
                 color: "#1e293b",
-                backgroundColor: "#f8fafc",
                 minWidth: "150px",
                 fontWeight: "bold",
                 fontSize: "13px",
@@ -371,7 +370,7 @@ function StudentTable({
           })}
         </tbody>
       </Table>
-    </ScrollArea>
+    </div>
   );
 }
 
