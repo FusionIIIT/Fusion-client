@@ -152,3 +152,38 @@ describe("compareValues and sortRows", () => {
     expect(rows.map((r) => r.id)).toEqual([1, 2, 3, 4, 5]);
   });
 });
+
+describe("ReportTable with many rows", () => {
+  const many = Array.from({ length: 1205 }, (_, i) => ({
+    roll_no: `R${String(i + 1).padStart(4, "0")}`,
+  }));
+  const show = () =>
+    render(
+      <MantineProvider theme={theme}>
+        <ReportTable
+          columns={[{ key: "roll_no", label: "Roll No" }]}
+          rows={many}
+          filename="many"
+        />
+      </MantineProvider>,
+    );
+  const bodyRows = () =>
+    within(screen.getByRole("table")).getAllByRole("row").length - 1;
+
+  it("draws the first 1000 rows and says the rest are in the search and Excel", () => {
+    show();
+    expect(bodyRows()).toBe(1000);
+    expect(
+      screen.getByText(/Showing the first 1000 of 1205 rows/),
+    ).toBeInTheDocument();
+  });
+
+  it("draws everything a search leaves when it is 1000 rows or fewer", () => {
+    show();
+    fireEvent.change(screen.getByPlaceholderText("Search these rows"), {
+      target: { value: "R12" },
+    });
+    expect(bodyRows()).toBe(6); // R1200 to R1205
+    expect(screen.queryByText(/Showing the first/)).not.toBeInTheDocument();
+  });
+});

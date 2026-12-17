@@ -21,7 +21,8 @@ export const DATABASE_REPORTS = [
     id: "course-registrations",
     title: "Student course registrations",
     summary: "Roll number, name, batch, programme, slot, course and credit",
-    filters: "Session, semester type, batch",
+    filters:
+      "Session, semester type, batch, programme, programme batch (last three optional)",
     Component: CourseRegistrationsReport,
   },
   {
