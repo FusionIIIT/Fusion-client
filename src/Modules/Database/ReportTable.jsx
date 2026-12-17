@@ -22,6 +22,9 @@ import {
 // Every report shows a serial number, searches across all its columns and
 // exports what is on screen, so that behaviour lives here rather than in each.
 const SERIAL_LABEL = "S. No.";
+// A whole term can be 16,000 registrations; drawing them all freezes the page.
+// Search, sort, totals and the Excel file still use every row.
+export const DRAW_LIMIT = 1000;
 const HEADER_FILL = "FF366092";
 
 // A column may give `format` for how a value reads on screen and `numFmt` for
@@ -258,6 +261,13 @@ export default function ReportTable({
         ))}
       </Group>
 
+      {visible.length > DRAW_LIMIT && (
+        <Text size="sm" c="dimmed">
+          Showing the first {DRAW_LIMIT} of {visible.length} rows. Search to
+          find others; Download Excel has all {visible.length}.
+        </Text>
+      )}
+
       {visible.length === 0 ? (
         <Text size="sm" c="dimmed">
           {rows.length ? "Nothing matches that search." : "No rows to show."}
@@ -302,7 +312,7 @@ export default function ReportTable({
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {visible.map((row, index) => (
+              {visible.slice(0, DRAW_LIMIT).map((row, index) => (
                 <Table.Tr
                   key={`${index}-${columns.map((c) => row[c.key]).join("|")}`}
                 >

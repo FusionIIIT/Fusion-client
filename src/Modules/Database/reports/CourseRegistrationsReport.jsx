@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
@@ -6,6 +6,7 @@ import { IconSearch } from "@tabler/icons-react";
 import axios from "axios";
 import { databaseCourseRegistrationsRoute } from "../../../routes/academicRoutes";
 import ReportTable from "../ReportTable";
+import { PROGRAMME_LABELS, optional } from "./batchFilters";
 
 const COLUMNS = [
   { key: "roll_no", label: "Roll No" },
@@ -27,20 +28,72 @@ export default function CourseRegistrationsReport({ filters }) {
   const [session, setSession] = useState(null);
   const [semesterType, setSemesterType] = useState(null);
   const [batch, setBatch] = useState(null);
+  const [programme, setProgramme] = useState(null);
+  const [batchId, setBatchId] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const ready = Boolean(session && semesterType && batch);
+  // Session and semester type are required; batch, programme and programme
+  // batch each narrow the term and may be left empty.
+  const ready = Boolean(session && semesterType);
+
+  const programmes = (filters.programme_categories || []).map((c) => ({
+    value: c,
+    label: PROGRAMME_LABELS[c] || c,
+  }));
+
+  // Every programme batch, as the Transcript page names them, narrowed to the
+  // batch year and programme if those are chosen.
+  const programmeBatches = useMemo(
+    () =>
+      (filters.discipline_batches || [])
+        .filter(
+          (b) =>
+            (!batch || String(b.year) === batch) &&
+            (!programme || b.category === programme),
+        )
+        .map((b) => ({ value: String(b.id), label: b.full_label || b.label })),
+    [filters, batch, programme],
+  );
+
+  // A chosen programme batch that the new batch or programme rules out is
+  // cleared.
+  const narrow = (setter) => (value) => {
+    setter(value);
+    setBatchId(null);
+  };
+
+  const params = {
+    session,
+    semester_type: semesterType,
+    ...(batch ? { batch } : {}),
+    ...(programme ? { programme_type: programme } : {}),
+    ...(batchId ? { batch_id: batchId } : {}),
+  };
+
+  const filename = [
+    "course_registrations",
+    session,
+    String(semesterType).replace(/\s+/g, "_"),
+    batch,
+    programme && PROGRAMME_LABELS[programme],
+    batchId &&
+      programmeBatches
+        .find((b) => b.value === batchId)
+        ?.label.replace(/\W+/g, "_"),
+  ]
+    .filter(Boolean)
+    .join("_");
 
   const run = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const { data } = await axios.get(databaseCourseRegistrationsRoute, {
-        params: { session, semester_type: semesterType, batch },
+        params,
         headers: token ? { Authorization: `Token ${token}` } : {},
       });
-      setResult(data);
+      setResult({ ...data, filename });
       if (!data.count) {
         showNotification({
           title: "Nothing found",
@@ -62,7 +115,7 @@ export default function CourseRegistrationsReport({ filters }) {
 
   return (
     <Stack gap="md">
-      <Group align="flex-end" gap="md">
+      <Group align="flex-end" gap="md" wrap="wrap">
         <Select
           label="Session"
           placeholder="Select session"
@@ -80,12 +133,33 @@ export default function CourseRegistrationsReport({ filters }) {
           style={{ flex: 1, minWidth: 170 }}
         />
         <Select
-          label="Batch"
-          placeholder="Select batch"
+          label={optional("Batch")}
+          placeholder="All batches"
           data={asOptions(filters.batches)}
           value={batch}
-          onChange={setBatch}
+          onChange={narrow(setBatch)}
+          clearable
           style={{ flex: 1, minWidth: 130 }}
+        />
+        <Select
+          label={optional("Programme")}
+          placeholder="All programmes"
+          data={programmes}
+          value={programme}
+          onChange={narrow(setProgramme)}
+          clearable
+          style={{ flex: 1, minWidth: 140 }}
+        />
+        <Select
+          label={optional("Programme Batch")}
+          placeholder="All programme batches"
+          data={programmeBatches}
+          value={batchId}
+          onChange={setBatchId}
+          searchable
+          clearable
+          nothingFoundMessage="No programme batch"
+          style={{ flex: 2, minWidth: 260 }}
         />
         <Button
           leftSection={<IconSearch size={16} />}
@@ -102,7 +176,7 @@ export default function CourseRegistrationsReport({ filters }) {
         <ReportTable
           columns={COLUMNS}
           rows={result.rows}
-          filename={`course_registrations_${session}_${String(semesterType).replace(/\s+/g, "_")}_${batch}`}
+          filename={result.filename}
           badges={[
             { label: `${result.students} students`, color: "grape" },
             { label: `${result.credits} credits`, color: "teal" },
@@ -110,7 +184,8 @@ export default function CourseRegistrationsReport({ filters }) {
         />
       ) : (
         <Text size="sm" c="dimmed">
-          Choose a session, semester type and batch, then fetch.
+          Choose a session and semester type, and a batch, programme or
+          programme batch if you want only those, then fetch.
         </Text>
       )}
     </Stack>
@@ -122,5 +197,15 @@ CourseRegistrationsReport.propTypes = {
     sessions: PropTypes.arrayOf(PropTypes.string),
     semester_types: PropTypes.arrayOf(PropTypes.string),
     batches: PropTypes.arrayOf(PropTypes.number),
+    programme_categories: PropTypes.arrayOf(PropTypes.string),
+    discipline_batches: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.number,
+        year: PropTypes.number,
+        label: PropTypes.string,
+        full_label: PropTypes.string,
+        category: PropTypes.string,
+      }),
+    ),
   }).isRequired,
 };
