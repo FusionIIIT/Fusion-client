@@ -13,6 +13,7 @@ import BranchWiseStudentCountReport from "./reports/BranchWiseStudentCountReport
 import SpiCpiReport from "./reports/SpiCpiReport";
 import ToppersReport from "./reports/ToppersReport";
 import CategoryCountReport from "./reports/CategoryCountReport";
+import NadSheetReport from "./reports/NadSheetReport";
 
 // One entry per report. Adding a report means adding an entry here; the list
 // page and the report page both read from this.
@@ -133,6 +134,14 @@ export const DATABASE_REPORTS = [
       "Students of a batch in each category (General, EWS, OBC, SC, ST) and with PwD, for each programme and discipline",
     filters: "Batch, programme, discipline and gender (optional)",
     Component: CategoryCountReport,
+  },
+  {
+    id: "nad-sheet",
+    title: "NAD Sheet",
+    summary:
+      "The NAD upload sheet: one row per student and semester with subjects, grades, credits, SGPA and CGPA, in the NAD column order, as CSV",
+    filters: "Batch, programme, discipline and semester (optional)",
+    Component: NadSheetReport,
   },
 ];
 
