@@ -128,6 +128,12 @@ export async function saveGradeSheetPDF(html, filename) {
       if (pnDiv) pnDiv.textContent = `Page ${idx + 1} of ${pageDivs.length}`;
     });
 
+    // A semester moved off the last page takes a copy of its legend, with the
+    // completion statement, to a new last page: keep that statement only there.
+    pageDivs.slice(0, -1).forEach((p) => {
+      p.querySelectorAll(".completion-row").forEach((row) => row.remove());
+    });
+
     // The signatures follow the legend at a fixed gap; any spare height goes
     // below them, so only the page number sits at the foot of the page.
     pageDivs.forEach((p) => {

@@ -191,7 +191,9 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
 `;
   };
 
-  const legendBlockHTML = () => `
+  // The completion statement is about the whole record, so only the last
+  // page (the most recent semester) carries it.
+  const legendBlockHTML = (isLastPage) => `
 <div class="legend-block">
 <table id="gp-table">
 <colgroup><col class="gp1"><col class="gp2"></colgroup>
@@ -259,9 +261,13 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
   <td style="font-size:8pt;text-align:center;font-weight:bold;border-right:hidden">Minimum Graduating CPI: ${minCpi}</td>
   <td style="font-size:8pt;text-align:center;font-weight:bold;border-left:hidden">Maximum Graduating CPI: 10.0</td>
 </tr>
-<tr class="completion-row">
+${
+  isLastPage
+    ? `<tr class="completion-row">
   <td colspan="2" style="font-size:9pt;text-align:center;font-weight:bold;padding:2pt 5pt">${esc(completionText)}</td>
-</tr>
+</tr>`
+    : ""
+}
 </table>
 </div>`;
 
@@ -282,14 +288,15 @@ ${hasSpecialCourses ? `<div style="font-size:8pt;margin-top:3pt">*In ${esc(speci
 <tr><td style="border-left:1pt solid #000;border-right:1pt solid #000;border-top:none;border-bottom:none;height:8pt;padding:0">&nbsp;</td></tr>
 </table>`;
 
-  // The grading legend sits at the foot of every page, not only the last.
+  // The grading legend sits at the foot of every page, not only the last;
+  // the completion statement in it only on the last.
   const pageHTML = (page, pageIdx) => {
     const blocks = page
       .map((sem) => `<div class="sem-block">${semesterBlockHTML(sem)}</div>`)
       .join(semesterGapHTML);
     return `<div class="gs-page">
 ${blocks}
-${legendBlockHTML()}
+${legendBlockHTML(pageIdx === pages.length - 1)}
 ${footerBlockHTML(pageIdx, pages.length)}
 </div>`;
   };
