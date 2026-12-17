@@ -41,11 +41,23 @@ describe("buildFullGradeSheetHTML", () => {
       expect(legend).not.toBeNull();
       expect(legend.textContent).toContain("Grading");
       expect(legend.textContent).toContain("Minimum Graduating CPI");
-      expect(legend.textContent).toContain(
-        "successfully completed the programme",
-      );
       expect(page.querySelector(".footer-block")).not.toBeNull();
     });
+  });
+
+  it("states programme completion on the last page only", () => {
+    const pages = pagesOf(5);
+    const says = pages.map((page) =>
+      page.textContent.includes("successfully completed the programme"),
+    );
+    expect(says).toEqual([false, false, true]);
+  });
+
+  it("states programme completion when there is a single page", () => {
+    const pages = pagesOf(1);
+    expect(pages[0].textContent).toContain(
+      "Student has not successfully completed the programme.",
+    );
   });
 
   it("still makes one page when there are no semesters", () => {
