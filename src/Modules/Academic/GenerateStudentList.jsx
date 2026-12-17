@@ -23,6 +23,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import { showNotification } from "@mantine/notifications";
 import { allowedProgrammeChoices } from "../../ui/nav/roles";
+import { preRegColumns } from "./preRegColumns";
 import { courseLabel } from "../../lib/course";
 import { buildSessionLabels } from "../../lib/academicYear";
 
@@ -194,9 +195,7 @@ export default function GenerateStudentList({ view = "rolllist" }) {
       } else {
         showNotification({
           title: "Error",
-          message: `Failed to fetch preview data: ${
-            getApiErrorMessage(err)
-          }`,
+          message: `Failed to fetch preview data: ${getApiErrorMessage(err)}`,
           color: "red",
         });
       }
@@ -393,8 +392,7 @@ export default function GenerateStudentList({ view = "rolllist" }) {
       );
       setPreRegData(res.data);
     } catch (err) {
-      const msg =
-        getApiErrorMessage(err, "Failed to fetch report");
+      const msg = getApiErrorMessage(err, "Failed to fetch report");
       setPreRegError(msg);
       showNotification({ title: "Error", message: msg, color: "red" });
     } finally {
@@ -494,7 +492,9 @@ export default function GenerateStudentList({ view = "rolllist" }) {
         row.department?.toLowerCase().includes(q) ||
         row.status?.toLowerCase().includes(q) ||
         row.course_slot?.toLowerCase().includes(q) ||
-        row.choices?.some((c) => c?.toLowerCase().includes(q))
+        row.choices?.some((c) => c?.toLowerCase().includes(q)) ||
+        row.thesis?.toLowerCase().includes(q) ||
+        row.supervisor?.toLowerCase().includes(q)
       );
     });
     // Always sort by roll_no ascending
@@ -904,31 +904,28 @@ export default function GenerateStudentList({ view = "rolllist" }) {
                           >
                             Course Slot
                           </th>
-                          {Array.from(
-                            { length: preRegData.max_choices },
-                            (_, i) => (
-                              <th
-                                key={i}
-                                style={{
-                                  padding: "10px 10px",
-                                  whiteSpace: "nowrap",
-                                  position: "sticky",
-                                  top: 0,
-                                  backgroundColor: "#e7f5ff",
-                                  zIndex: 2,
-                                }}
-                              >
-                                Choice {i + 1}
-                              </th>
-                            ),
-                          )}
+                          {preRegColumns(preRegData).map((column) => (
+                            <th
+                              key={column.label}
+                              style={{
+                                padding: "10px 10px",
+                                whiteSpace: "nowrap",
+                                position: "sticky",
+                                top: 0,
+                                backgroundColor: "#e7f5ff",
+                                zIndex: 2,
+                              }}
+                            >
+                              {column.label}
+                            </th>
+                          ))}
                         </tr>
                       </thead>
                       <tbody>
                         {filteredPreRegRows.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={7 + preRegData.max_choices}
+                              colSpan={7 + preRegColumns(preRegData).length}
                               style={{
                                 textAlign: "center",
                                 padding: "2rem",
@@ -1002,20 +999,17 @@ export default function GenerateStudentList({ view = "rolllist" }) {
                               >
                                 {row.course_slot || "—"}
                               </td>
-                              {Array.from(
-                                { length: preRegData.max_choices },
-                                (_, i) => (
-                                  <td
-                                    key={i}
-                                    style={{
-                                      padding: "6px 10px",
-                                      whiteSpace: "nowrap",
-                                    }}
-                                  >
-                                    {row.choices?.[i] || "—"}
-                                  </td>
-                                ),
-                              )}
+                              {preRegColumns(preRegData).map((column) => (
+                                <td
+                                  key={column.label}
+                                  style={{
+                                    padding: "6px 10px",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {column.value(row) || "—"}
+                                </td>
+                              ))}
                             </tr>
                           ))
                         )}
