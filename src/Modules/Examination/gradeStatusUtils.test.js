@@ -31,10 +31,10 @@ describe("formatSubmittedAt", () => {
 });
 
 describe("canAllowResubmission", () => {
-  it("is only for the Dean Academic role", () => {
+  it("is for the Dean Academic and acadadmin roles only", () => {
     expect(canAllowResubmission("Dean Academic")).toBe(true);
+    expect(canAllowResubmission("acadadmin")).toBe(true);
     [
-      "acadadmin",
       "studentacadadmin",
       "Acad UG",
       "Acad PG",
