@@ -59,6 +59,8 @@ export default function StudentFeedback() {
   const [hasLab, setHasLab] = useState({}); // course_id -> bool
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  // After a blocked save, mark the unanswered required questions.
+  const [showErrors, setShowErrors] = useState(false);
   const topRef = useRef(null);
 
   useEffect(() => {
@@ -195,6 +197,12 @@ export default function StudentFeedback() {
   const saveAndContinue = async () => {
     const missing = missingSections();
     if (missing.length) {
+      setShowErrors(true);
+      setTimeout(() => {
+        topRef.current
+          ?.querySelector?.("[data-unanswered='true']")
+          ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      }, 0);
       showNotification({
         title: "Incomplete",
         message: `Please answer every required question in: ${missing.join(", ")}.`,
@@ -216,6 +224,7 @@ export default function StudentFeedback() {
     }
     if (!isLast) {
       setIndex((i) => i + 1);
+      setShowErrors(false);
       setBusy(false);
       topRef.current?.scrollIntoView?.({ behavior: "smooth" });
       return;
@@ -295,6 +304,12 @@ export default function StudentFeedback() {
                   question={q}
                   answer={courseAnswers[q.id]}
                   required={required}
+                  error={
+                    showErrors &&
+                    required &&
+                    q.options.length > 0 &&
+                    courseAnswers[q.id].option_id === null
+                  }
                   onOption={setOption}
                   onText={setText}
                 />
@@ -307,7 +322,10 @@ export default function StudentFeedback() {
         <Button
           variant="default"
           disabled={index === 0 || busy}
-          onClick={() => setIndex((i) => i - 1)}
+          onClick={() => {
+            setIndex((i) => i - 1);
+            setShowErrors(false);
+          }}
         >
           Previous
         </Button>

@@ -129,6 +129,14 @@ describe("StudentCourseFeedbackForm", () => {
     );
   });
 
+  it("marks each unanswered required question after a blocked save", async () => {
+    renderWith({ ...OPEN, courses: COURSES, questions: [ATTENDANCE, LAB] });
+    fireEvent.click(await screen.findByRole("radio", { name: /Above 75%/ }));
+    expect(screen.queryByText("Please choose an answer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save & Next" }));
+    expect(screen.getAllByText("Please choose an answer")).toHaveLength(1);
+  });
+
   it("save posts one course with has_lab and moves on", async () => {
     axios.post.mockResolvedValue({ data: { detail: "Saved" } });
     renderWith({ ...OPEN, courses: COURSES, questions: [ATTENDANCE, LAB] });

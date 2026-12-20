@@ -7,12 +7,16 @@ export default function CourseQuestion({
   question,
   answer,
   required,
+  error,
   onOption,
   onText,
 }) {
   const scaled = question.options.length > 0;
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div
+      style={{ marginBottom: 20 }}
+      data-unanswered={error ? "true" : undefined}
+    >
       <Text fw={600} mb={6}>
         {question.text}
         {required && scaled && (
@@ -27,6 +31,7 @@ export default function CourseQuestion({
           name={`q${question.id}`}
           value={answer.option_id === null ? null : String(answer.option_id)}
           onChange={(value) => onOption(question.id, Number(value))}
+          error={error ? "Please choose an answer" : undefined}
         >
           <Group gap="lg">
             {question.options.map((o) => (
@@ -61,6 +66,7 @@ CourseQuestion.propTypes = {
     text_answer: PropTypes.string,
   }).isRequired,
   required: PropTypes.bool,
+  error: PropTypes.bool,
   onOption: PropTypes.func.isRequired,
   onText: PropTypes.func.isRequired,
 };
