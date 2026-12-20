@@ -1,69 +1,102 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
-  Card,
-  Text,
   Button,
-  Loader,
+  Card,
   Center,
+  Divider,
   Group,
+  Loader,
   Progress,
+  Switch,
+  Text,
+  Title,
 } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import {
   studentQuestionsRoute,
+  studentSaveRoute,
   studentSubmitRoute,
 } from "../../../routes/academicRoutes";
-import FeedbackMatrix from "../components/FeedbackMatrix";
+import CourseQuestion from "../components/CourseQuestion";
+import { courseLabel } from "../../../lib/course";
+
+const SECTIONS = [
+  { key: "attendance", label: "Attendance", required: true },
+  { key: "contents", label: "Course Contents", required: true },
+  { key: "instructor", label: "Course Instructor", required: true },
+  { key: "tutorial", label: "Tutorials", required: false },
+  { key: "lab", label: "Lab Instructor", required: true },
+];
+
+const LAB_NOTE =
+  "If this course has no lab, switch this off to skip. If it has a lab, you must answer.";
+
+const authHeaders = () => ({
+  headers: { Authorization: `Token ${localStorage.getItem("authToken")}` },
+});
+
+const blankAnswers = (questions, saved = []) => {
+  const byId = Object.fromEntries(saved.map((a) => [a.question_id, a]));
+  return Object.fromEntries(
+    questions.map((q) => [
+      q.id,
+      {
+        option_id: byId[q.id]?.option_id ?? null,
+        text_answer: byId[q.id]?.text_answer ?? "",
+      },
+    ]),
+  );
+};
 
 export default function StudentFeedback() {
-  const sections = [
-    { key: "attendance", label: "Attendance", required: true },
-    { key: "contents", label: "Course Contents", required: true },
-    { key: "instructor", label: "Course Instructor", required: true },
-    { key: "tutorial", label: "Tutorials", required: false },
-    { key: "lab", label: "Lab Instructor", required: false },
-  ];
-
   const [loading, setLoading] = useState(true);
   const [filled, setFilled] = useState(false);
   const [closedMessage, setClosedMessage] = useState(null);
   const [courses, setCourses] = useState([]);
   const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState({});
-  const [secIdx, setSecIdx] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [answers, setAnswers] = useState({}); // course_id -> question_id -> answer
+  const [hasLab, setHasLab] = useState({}); // course_id -> bool
+  const [index, setIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const topRef = useRef(null);
 
   useEffect(() => {
-    const fetchQuestions = async () => {
-      setLoading(true);
+    const load = async () => {
       try {
-        const token = localStorage.getItem("authToken");
-        const res = await axios.get(studentQuestionsRoute, {
-          headers: { Authorization: `Token ${token}` },
-        });
-        if (res.data.filled) {
+        const { data } = await axios.get(studentQuestionsRoute, authHeaders());
+        if (data.filled) {
           setFilled(true);
           return;
         }
-        if (res.data.open === false) {
-          setClosedMessage(res.data.message);
+        if (data.open === false) {
+          setClosedMessage(data.message);
           return;
         }
-        setCourses(res.data.courses);
-        setQuestions(res.data.questions);
-
-        const initAnswers = {};
-        res.data.questions.forEach((q) => {
-          initAnswers[q.id] = {};
-          res.data.courses.forEach((c) => {
-            initAnswers[q.id][c.course_id] = {
-              option_id: null,
-              text_answer: "",
-            };
-          });
-        });
-        setAnswers(initAnswers);
+        const list = data.courses || [];
+        const drafts = data.drafts || {};
+        setCourses(list);
+        setQuestions(data.questions || []);
+        setAnswers(
+          Object.fromEntries(
+            list.map((c) => [
+              c.course_id,
+              blankAnswers(data.questions || [], drafts[c.course_id]?.answers),
+            ]),
+          ),
+        );
+        setHasLab(
+          Object.fromEntries(
+            list.map((c) => [
+              c.course_id,
+              drafts[c.course_id]?.has_lab ?? true,
+            ]),
+          ),
+        );
+        const firstUnsaved = list.findIndex((c) => !drafts[c.course_id]);
+        setIndex(
+          firstUnsaved === -1 ? Math.max(list.length - 1, 0) : firstUnsaved,
+        );
       } catch (error) {
         showNotification({
           title: "Load Error",
@@ -74,7 +107,7 @@ export default function StudentFeedback() {
         setLoading(false);
       }
     };
-    fetchQuestions();
+    load();
   }, []);
 
   if (loading)
@@ -88,7 +121,7 @@ export default function StudentFeedback() {
     return (
       <Card>
         <Text size="lg" ta="center" c="green">
-          You've already submitted feedback.
+          You&apos;ve already submitted feedback.
         </Text>
       </Card>
     );
@@ -111,63 +144,84 @@ export default function StudentFeedback() {
       </Card>
     );
 
-  const sec = sections[secIdx];
-  const qs = questions.filter((q) => q.section === sec.key);
-  const progress = Math.round(((secIdx + 1) / sections.length) * 100);
+  const course = courses[index];
+  const courseAnswers = answers[course.course_id];
+  const labOn = hasLab[course.course_id];
+  const isLast = index === courses.length - 1;
 
-  const allAnswered = () => {
-    if (!sec.required) return true;
-    return qs.every((q) => {
-      if (q.options.length === 0) return true;
-      return courses.every((c) => {
-        const a = answers[q.id][c.course_id];
-        return a.option_id !== null;
-      });
+  const setOption = (qid, oid) =>
+    setAnswers((prev) => ({
+      ...prev,
+      [course.course_id]: {
+        ...prev[course.course_id],
+        [qid]: { ...prev[course.course_id][qid], option_id: oid },
+      },
+    }));
+
+  const setText = (qid, text) =>
+    setAnswers((prev) => ({
+      ...prev,
+      [course.course_id]: {
+        ...prev[course.course_id],
+        [qid]: { ...prev[course.course_id][qid], text_answer: text },
+      },
+    }));
+
+  const missingSections = () =>
+    SECTIONS.filter((s) => s.required && (s.key !== "lab" || labOn))
+      .filter((s) =>
+        questions.some(
+          (q) =>
+            q.section === s.key &&
+            q.options.length > 0 &&
+            courseAnswers[q.id].option_id === null,
+        ),
+      )
+      .map((s) => s.label);
+
+  const responses = () =>
+    questions
+      .filter((q) => labOn || q.section !== "lab")
+      .map((q) => ({ question_id: q.id, ...courseAnswers[q.id] }))
+      .filter((a) => a.option_id !== null || a.text_answer.trim() !== "");
+
+  const fail = (error, fallback) =>
+    showNotification({
+      title: "Not saved",
+      message: error?.response?.data?.detail || fallback,
+      color: "red",
     });
-  };
 
-  const setOption = (qid, cid, oid) =>
-    setAnswers((prev) => ({
-      ...prev,
-      [qid]: {
-        ...prev[qid],
-        [cid]: { ...prev[qid][cid], option_id: oid },
-      },
-    }));
-
-  const setText = (qid, cid, txt) =>
-    setAnswers((prev) => ({
-      ...prev,
-      [qid]: {
-        ...prev[qid],
-        [cid]: { ...prev[qid][cid], text_answer: txt },
-      },
-    }));
-
-  const handleSubmit = async () => {
-    setSubmitting(true);
+  const saveAndContinue = async () => {
+    const missing = missingSections();
+    if (missing.length) {
+      showNotification({
+        title: "Incomplete",
+        message: `Please answer every required question in: ${missing.join(", ")}.`,
+        color: "red",
+      });
+      return;
+    }
+    setBusy(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const responses = [];
-      questions.forEach((q) =>
-        courses.forEach((c) => {
-          const a = answers[q.id][c.course_id];
-          if (a.option_id !== null || a.text_answer.trim() !== "") {
-            responses.push({
-              question_id: q.id,
-              option_id: a.option_id,
-              text_answer: a.text_answer,
-              course_id: c.course_id,
-              section: q.section,
-            });
-          }
-        }),
-      );
       await axios.post(
-        studentSubmitRoute,
-        { responses },
-        { headers: { Authorization: `Token ${token}` } },
+        studentSaveRoute,
+        { course_id: course.course_id, has_lab: labOn, responses: responses() },
+        authHeaders(),
       );
+    } catch (error) {
+      setBusy(false);
+      fail(error, "Failed to save. Please try again.");
+      return;
+    }
+    if (!isLast) {
+      setIndex((i) => i + 1);
+      setBusy(false);
+      topRef.current?.scrollIntoView?.({ behavior: "smooth" });
+      return;
+    }
+    try {
+      await axios.post(studentSubmitRoute, {}, authHeaders());
       showNotification({
         title: "Success",
         message: "Thank you for your feedback!",
@@ -175,96 +229,90 @@ export default function StudentFeedback() {
       });
       setFilled(true);
     } catch (error) {
-      showNotification({
-        title: "Submit Error",
-        message:
-          error.response?.data?.detail || "Failed to submit. Please try again.",
-        color: "red",
-      });
+      fail(error, "Failed to submit. Please try again.");
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
-
-  const next = () => {
-    if (!allAnswered()) {
-      showNotification({
-        title: "Incomplete",
-        message: "Please complete all required questions in this section.",
-        color: "red",
-      });
-      return;
-    }
-    if (secIdx < sections.length - 1) {
-      setSecIdx((i) => i + 1);
-    } else {
-      handleSubmit();
-    }
-  };
-
-  const prev = () => secIdx > 0 && setSecIdx((i) => i - 1);
 
   return (
-    <Card>
-      <Text size="xl" fw={600}>
-        {sec.label}{" "}
-        {sec.required && (
-          <Text component="span" c="red">
-            *
-          </Text>
-        )}
+    <Card ref={topRef}>
+      <Text size="sm" c="dimmed">
+        Course {index + 1} of {courses.length}
       </Text>
-      <Progress value={progress} mt="md" mb="lg" />
+      <Title order={3} mt={4}>
+        {courseLabel(course)}
+        {course.instructor_name ? ` · ${course.instructor_name}` : ""}
+      </Title>
+      <Progress value={(index / courses.length) * 100} mt="md" mb="lg" />
 
-      {qs.map((q) => (
-        <div key={q.id} style={{ marginBottom: 24 }}>
-          <Text
-            fw={600}
-            style={{
-              display: "inline-block",
-              maxWidth: "100%",
-              backgroundColor: "#eef6ff",
-              border: "1px solid #d0e4ff",
-              borderLeft: "5px solid #4dabf7",
-              padding: "10px 16px",
-              borderRadius: 8,
-              lineHeight: 1.45,
-              color: "#1c4b82",
-            }}
-          >
-            <Text
-              component="span"
-              size="xs"
-              tt="uppercase"
-              c="blue.6"
-              fw={700}
-              mr={8}
-            >
-              Q.
-            </Text>
-            {q.text}{" "}
-            {sec.required && q.options.length > 0 && (
-              <Text component="span" c="red">
-                *
-              </Text>
+      {SECTIONS.map((section) => {
+        const sectionQuestions = questions.filter(
+          (q) => q.section === section.key,
+        );
+        if (sectionQuestions.length === 0) return null;
+        const isLab = section.key === "lab";
+        const required = section.required && (!isLab || labOn);
+        return (
+          <div key={section.key} style={{ marginBottom: 24 }}>
+            <Divider
+              mb="sm"
+              labelPosition="left"
+              label={
+                <Text fw={700} size="md">
+                  {section.label}
+                  {required && (
+                    <Text component="span" c="red">
+                      {" "}
+                      *
+                    </Text>
+                  )}
+                </Text>
+              }
+            />
+            {isLab && (
+              <div style={{ marginBottom: 12 }}>
+                <Switch
+                  label="This course has a lab"
+                  checked={labOn}
+                  onChange={(e) => {
+                    const { checked } = e.currentTarget;
+                    setHasLab((prev) => ({
+                      ...prev,
+                      [course.course_id]: checked,
+                    }));
+                  }}
+                />
+                <Text size="sm" c="dimmed" mt={4}>
+                  {LAB_NOTE}
+                </Text>
+              </div>
             )}
-          </Text>
-          <FeedbackMatrix
-            question={q}
-            courses={courses}
-            answers={answers}
-            onOption={setOption}
-            onText={setText}
-          />
-        </div>
-      ))}
+            {(!isLab || labOn) &&
+              sectionQuestions.map((q) => (
+                <CourseQuestion
+                  key={q.id}
+                  question={q}
+                  answer={courseAnswers[q.id]}
+                  required={required}
+                  onOption={setOption}
+                  onText={setText}
+                />
+              ))}
+          </div>
+        );
+      })}
 
       <Group justify="space-between" mt="xl">
-        <Button disabled={secIdx === 0} onClick={prev}>
+        <Button
+          variant="default"
+          disabled={index === 0 || busy}
+          onClick={() => setIndex((i) => i - 1)}
+        >
           Previous
         </Button>
-        <Button loading={submitting} onClick={next}>
-          {secIdx === sections.length - 1 ? "Submit" : "Next"}
+        <Button loading={busy} onClick={saveAndContinue}>
+          {isLast ? "Submit Feedback" : "Save & Next"}
         </Button>
       </Group>
     </Card>

@@ -182,6 +182,7 @@ export const StudentSearchRoute = `${host}/academic-procedures/api/acad/student-
 
 export const studentQuestionsRoute = `${host}/academic-procedures/api/stu/feedback_questions/`;
 export const studentSubmitRoute = `${host}/academic-procedures/api/stu/feedback_submit/`;
+export const studentSaveRoute = `${host}/academic-procedures/api/stu/feedback_save/`;
 
 export const instCoursesRoute = `${host}/academic-procedures/api/inst/courses/`;
 export const instAllStatsRoute = `${host}/academic-procedures/api/inst/stats/all/`;
