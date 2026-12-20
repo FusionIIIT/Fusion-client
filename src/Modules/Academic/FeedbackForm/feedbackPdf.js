@@ -13,7 +13,60 @@ const MARGIN = 14;
 
 const sectionLabel = (key) => SECTION_LABELS[key] || key;
 
-function drawCourse(doc, report, { title, term }) {
+// jsPDF's built-in fonts cover Latin-1 only, and it cannot shape scripts such
+// as Devanagari (vowel signs, joined letters). Text outside Latin-1 is drawn
+// by the browser on a canvas, which shapes it, and placed as an image.
+const NEEDS_BROWSER = /[^\t\n\r\u0020-\u00ff]/;
+const PX_PER_MM = 8;
+const MM_PER_PT = 0.3528;
+
+export function canvasTextImage(text, widthMm, fontPt = 9) {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  let ctx = null;
+  try {
+    ctx = canvas.getContext("2d");
+  } catch (e) {
+    ctx = null;
+  }
+  if (!ctx || typeof ctx.measureText !== "function") return null;
+  const fontPx = fontPt * MM_PER_PT * PX_PER_MM;
+  const font = `${fontPx}px "Noto Sans Devanagari", "Nirmala UI", Mangal, sans-serif`;
+  const maxPx = widthMm * PX_PER_MM;
+  ctx.font = font;
+  const lines = [];
+  String(text)
+    .split("\n")
+    .forEach((paragraph) => {
+      let line = "";
+      paragraph.split(/\s+/).forEach((word) => {
+        const next = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(next).width > maxPx) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = next;
+        }
+      });
+      lines.push(line);
+    });
+  const linePx = fontPx * 1.45;
+  // As wide as the longest line, not the whole page: a smaller image.
+  const usedPx = Math.max(1, ...lines.map((l) => ctx.measureText(l).width));
+  canvas.width = Math.ceil(Math.min(maxPx, usedPx) + 2);
+  canvas.height = Math.ceil(lines.length * linePx + fontPx * 0.4);
+  ctx.font = font; // resizing the canvas resets its state
+  ctx.fillStyle = "#000000";
+  ctx.textBaseline = "top";
+  lines.forEach((line, i) => ctx.fillText(line, 0, i * linePx));
+  return {
+    dataUrl: canvas.toDataURL("image/png"),
+    width: canvas.width / PX_PER_MM,
+    height: canvas.height / PX_PER_MM,
+  };
+}
+
+function drawCourse(doc, report, { title, term, renderText }) {
   const width = doc.internal.pageSize.getWidth();
   const bottom = doc.internal.pageSize.getHeight() - MARGIN;
   let y = 16;
@@ -102,10 +155,30 @@ function drawCourse(doc, report, { title, term }) {
     y += 5;
     doc.setFont("helvetica", "normal").setFontSize(9);
     comments.forEach(({ question, text }) => {
-      const lines = doc.splitTextToSize(
-        `- ${text}  (${question})`,
-        width - 2 * MARGIN,
-      );
+      const label = `- ${text}  (${question})`;
+      const image = NEEDS_BROWSER.test(label)
+        ? renderText(label, width - 2 * MARGIN)
+        : null;
+      if (image) {
+        if (y + image.height > bottom) {
+          doc.addPage();
+          y = 16;
+        }
+        // y is a text baseline; the image is placed by its top edge.
+        doc.addImage(
+          image.dataUrl,
+          "PNG",
+          MARGIN,
+          y - 3,
+          image.width,
+          image.height,
+          undefined,
+          "FAST",
+        );
+        y += image.height + 1;
+        return;
+      }
+      const lines = doc.splitTextToSize(label, width - 2 * MARGIN);
       if (y + lines.length * 4.5 > bottom) {
         doc.addPage();
         y = 16;
@@ -134,11 +207,14 @@ function numberPages(doc) {
  * count of each option and the total, then the comments.
  * reports: [{ code, name, instructor, section, stats: { respondents, sections } }]
  */
-export function buildFeedbackPdf(reports, { title, term }) {
+export function buildFeedbackPdf(
+  reports,
+  { title, term, renderText = canvasTextImage },
+) {
   const doc = new JsPDF({ unit: "mm", format: "a4" });
   reports.forEach((report, i) => {
     if (i > 0) doc.addPage();
-    drawCourse(doc, report, { title, term });
+    drawCourse(doc, report, { title, term, renderText });
   });
   numberPages(doc);
   return doc;

@@ -112,4 +112,20 @@ describe("buildFeedbackPdf", () => {
     });
     expect(pageTexts(doc).join("\n")).toContain("No responses");
   });
+
+  it("draws a Hindi comment as an image the browser shaped", () => {
+    // 1x1 transparent PNG standing in for the canvas drawing.
+    const PNG =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const renderText = vi.fn(() => ({ dataUrl: PNG, width: 100, height: 5 }));
+    const doc = buildFeedbackPdf(
+      [report("CS2003", ["बहुत अच्छा पढ़ाया", "Clear lectures"])],
+      { title: "Course Feedback", term: TERM, renderText },
+    );
+    expect(renderText).toHaveBeenCalledTimes(1);
+    expect(renderText.mock.calls[0][0]).toContain("बहुत अच्छा पढ़ाया");
+    const [page] = pageTexts(doc);
+    expect(page).toMatch(/\/I\d+ Do/);
+    expect(page).toContain("Clear lectures");
+  });
 });
