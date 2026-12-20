@@ -16,6 +16,7 @@ import {
   Paper,
 } from "@mantine/core";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { showNotification } from "@mantine/notifications";
 import {
   adminCoursesRoute,
   adminAllStatsRoute,
@@ -24,6 +25,10 @@ import {
 } from "../../../routes/academicRoutes";
 import { buildSessionOptions } from "../../../lib/academicYear";
 import { downloadFeedbackPdf } from "./feedbackPdf";
+
+// The server's reason for a refused request, or `fallback`.
+const reason = (error, fallback) =>
+  error?.response?.data?.error || error?.response?.data?.detail || fallback;
 
 const authHeaders = () => ({
   headers: { Authorization: `Token ${localStorage.getItem("authToken")}` },
@@ -103,7 +108,14 @@ export default function AdminFeedbackView() {
         ...authHeaders(),
       })
       .then((res) => setCourses(res.data))
-      .catch(() => setCourses([]))
+      .catch((error) => {
+        setCourses([]);
+        showNotification({
+          title: "Could not load courses",
+          message: reason(error, "Failed to load the course list."),
+          color: "red",
+        });
+      })
       .finally(() => setCoursesLoading(false));
   };
 
@@ -150,7 +162,13 @@ export default function AdminFeedbackView() {
           pdfName(["feedback_all_courses", session, semesterType]),
         ),
       )
-      .catch(() => {})
+      .catch((error) =>
+        showNotification({
+          title: "PDF not made",
+          message: reason(error, "Could not load every course's feedback."),
+          color: "red",
+        }),
+      )
       .finally(() => setExporting(false));
   };
 
@@ -167,7 +185,11 @@ export default function AdminFeedbackView() {
     axios
       .get(adminAllStatsRoute, { params, ...authHeaders() })
       .then((res) => setData(res.data))
-      .catch(() => setData({ detail: "No responses found till now." }))
+      .catch((error) =>
+        setData({
+          error: reason(error, "Could not load this course's feedback."),
+        }),
+      )
       .finally(() => setLoading(false));
   }, [selectedCourse, selectedInstructor, session, semesterType]);
 
@@ -279,7 +301,9 @@ export default function AdminFeedbackView() {
             <Loader />
           </Center>
         ) : data ? (
-          data.detail ? (
+          data.error ? (
+            <Alert color="red">{data.error}</Alert>
+          ) : data.detail ? (
             <Alert color="yellow">{data.detail}</Alert>
           ) : (
             <>

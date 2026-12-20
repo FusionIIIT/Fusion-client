@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { showNotification } from "@mantine/notifications";
 import AdminFeedbackView from "./AdminFeedbackView";
 import { downloadFeedbackPdf } from "./feedbackPdf";
 import {
@@ -15,6 +16,7 @@ import { theme } from "../../../ui/theme/theme";
 
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("./feedbackPdf", () => ({ downloadFeedbackPdf: vi.fn() }));
+vi.mock("@mantine/notifications", () => ({ showNotification: vi.fn() }));
 vi.mock("recharts", () => ({
   BarChart: () => null,
   Bar: () => null,
@@ -121,5 +123,80 @@ describe("AdminFeedbackView", () => {
       expect.objectContaining({ params: TERM }),
     );
     expect(downloadFeedbackPdf.mock.calls[0][0]).toEqual(all);
+  });
+
+  const refuse = (routes, refused) =>
+    axios.get.mockImplementation((url) => {
+      if (refused[url]) return Promise.reject(refused[url]);
+      return routes[url]
+        ? Promise.resolve({ data: routes[url] })
+        : Promise.reject(new Error(url));
+    });
+
+  it("shows the server's reason when a course's answers are refused", async () => {
+    refuse(
+      {
+        [feedbackTermsRoute]: { terms: [TERM] },
+        [adminCoursesRoute]: [COURSE],
+      },
+      {
+        [adminAllStatsRoute]: {
+          response: {
+            status: 403,
+            data: { error: "You cannot view course feedback in this role." },
+          },
+        },
+      },
+    );
+    renderView();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View Analysis" }),
+    );
+    expect(
+      await screen.findByText("You cannot view course feedback in this role."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No responses found till now.")).toBeNull();
+  });
+
+  it("says so when the all-courses PDF cannot be made", async () => {
+    refuse(
+      {
+        [feedbackTermsRoute]: { terms: [TERM] },
+        [adminCoursesRoute]: [COURSE],
+      },
+      { [adminTermReportRoute]: { response: { status: 500, data: {} } } },
+    );
+    renderView();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Download all courses (PDF)" }),
+    );
+    await waitFor(() =>
+      expect(showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ color: "red" }),
+      ),
+    );
+    expect(downloadFeedbackPdf).not.toHaveBeenCalled();
+  });
+
+  it("says so when the course list is refused", async () => {
+    refuse(
+      { [feedbackTermsRoute]: { terms: [TERM] } },
+      {
+        [adminCoursesRoute]: {
+          response: {
+            status: 403,
+            data: { error: "You cannot view course feedback in this role." },
+          },
+        },
+      },
+    );
+    renderView();
+    await waitFor(() =>
+      expect(showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "You cannot view course feedback in this role.",
+        }),
+      ),
+    );
   });
 });
