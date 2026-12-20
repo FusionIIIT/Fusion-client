@@ -96,6 +96,26 @@ describe("buildNavGroups", () => {
     expect(registration.links).toHaveLength(6);
   });
 
+  it("offers Feedback Responses to every role that may read feedback", () => {
+    ["Dean Academic", "Director", "HOD (CSE)", "Acad PG", "acadadmin"].forEach(
+      (role) => {
+        const links = linksOf(
+          buildNavGroups({ role, accessibleModules: ALL_MODULES }),
+        );
+        expect(
+          links.some((link) => link.to === "/academics/feedback-responses"),
+          role,
+        ).toBe(true);
+      },
+    );
+    const student = linksOf(
+      buildNavGroups({ role: "student", accessibleModules: ALL_MODULES }),
+    );
+    expect(
+      student.some((link) => link.to === "/academics/feedback-responses"),
+    ).toBe(false);
+  });
+
   it("shows generate student list for faculty in the academics sidebar", () => {
     const groups = buildNavGroups({
       role: "Professor",

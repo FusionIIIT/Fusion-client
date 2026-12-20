@@ -182,12 +182,16 @@ export const StudentSearchRoute = `${host}/academic-procedures/api/acad/student-
 
 export const studentQuestionsRoute = `${host}/academic-procedures/api/stu/feedback_questions/`;
 export const studentSubmitRoute = `${host}/academic-procedures/api/stu/feedback_submit/`;
+export const studentSaveRoute = `${host}/academic-procedures/api/stu/feedback_save/`;
 
 export const instCoursesRoute = `${host}/academic-procedures/api/inst/courses/`;
 export const instAllStatsRoute = `${host}/academic-procedures/api/inst/stats/all/`;
+export const instFeedbackTermsRoute = `${host}/academic-procedures/api/inst/feedback_terms/`;
 
 export const adminCoursesRoute = `${host}/academic-procedures/api/acad/feedback_courses/`;
 export const adminAllStatsRoute = `${host}/academic-procedures/api/acad/stats/all/`;
+export const adminTermReportRoute = `${host}/academic-procedures/api/acad/stats/term/`;
+export const feedbackTermsRoute = `${host}/academic-procedures/api/acad/feedback_terms/`;
 
 export const listBatchesRoute = `${host}/academic-procedures/api/acad/batch_change/batches/`;
 export const listStudentsRoute = `${host}/academic-procedures/api/acad/batch_change/students/`;

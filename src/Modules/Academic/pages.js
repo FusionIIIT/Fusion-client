@@ -1,5 +1,8 @@
 import {
+  DEAN_ROLES,
+  DIRECTOR_ROLES,
   FACULTY_ROLES,
+  HOD_ROLES,
   isLockedStatus,
   programmesForRole,
   SCOPED_ADMIN_ROLES,
@@ -190,7 +193,12 @@ export const ACADEMIC_PAGES = [
     title: "Feedback Responses",
     icon: "ChatCircleDots",
     group: "Calendar & Feedback",
-    roles: SCOPED_ADMIN_ROLES,
+    roles: [
+      ...SCOPED_ADMIN_ROLES,
+      ...DEAN_ROLES,
+      ...DIRECTOR_ROLES,
+      ...HOD_ROLES,
+    ],
     desktopOnly: true,
   },
   {
