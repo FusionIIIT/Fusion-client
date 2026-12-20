@@ -59,56 +59,63 @@ export default function StudentFeedback() {
   const [hasLab, setHasLab] = useState({}); // course_id -> bool
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(new Set()); // course_ids saved on the server
   // After a blocked save, mark the unanswered required questions.
   const [showErrors, setShowErrors] = useState(false);
   const topRef = useRef(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const { data } = await axios.get(studentQuestionsRoute, authHeaders());
-        if (data.filled) {
-          setFilled(true);
-          return;
-        }
-        if (data.open === false) {
-          setClosedMessage(data.message);
-          return;
-        }
-        const list = data.courses || [];
-        const drafts = data.drafts || {};
-        setCourses(list);
-        setQuestions(data.questions || []);
-        setAnswers(
-          Object.fromEntries(
-            list.map((c) => [
-              c.course_id,
-              blankAnswers(data.questions || [], drafts[c.course_id]?.answers),
-            ]),
-          ),
-        );
-        setHasLab(
-          Object.fromEntries(
-            list.map((c) => [
-              c.course_id,
-              drafts[c.course_id]?.has_lab ?? true,
-            ]),
-          ),
-        );
-        const firstUnsaved = list.findIndex((c) => !drafts[c.course_id]);
-        setIndex(
-          firstUnsaved === -1 ? Math.max(list.length - 1, 0) : firstUnsaved,
-        );
-      } catch (error) {
-        showNotification({
-          title: "Load Error",
-          message: "Failed to load feedback form.",
-          color: "red",
-        });
-      } finally {
-        setLoading(false);
+  // (Re)load the form from the server: on open, and when the server says the
+  // course list changed since (a course added or dropped).
+  const load = async () => {
+    try {
+      const { data } = await axios.get(studentQuestionsRoute, authHeaders());
+      if (data.filled) {
+        setFilled(true);
+        return;
       }
-    };
+      if (data.open === false) {
+        setClosedMessage(data.message);
+        return;
+      }
+      const list = data.courses || [];
+      const drafts = data.drafts || {};
+      setCourses(list);
+      setQuestions(data.questions || []);
+      setAnswers(
+        Object.fromEntries(
+          list.map((c) => [
+            c.course_id,
+            blankAnswers(data.questions || [], drafts[c.course_id]?.answers),
+          ]),
+        ),
+      );
+      setHasLab(
+        Object.fromEntries(
+          list.map((c) => [c.course_id, drafts[c.course_id]?.has_lab ?? true]),
+        ),
+      );
+      setSaved(
+        new Set(
+          list.filter((c) => drafts[c.course_id]).map((c) => c.course_id),
+        ),
+      );
+      setShowErrors(false);
+      const firstUnsaved = list.findIndex((c) => !drafts[c.course_id]);
+      setIndex(
+        firstUnsaved === -1 ? Math.max(list.length - 1, 0) : firstUnsaved,
+      );
+    } catch (error) {
+      showNotification({
+        title: "Load Error",
+        message: "Failed to load feedback form.",
+        color: "red",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     load();
   }, []);
 
@@ -187,12 +194,25 @@ export default function StudentFeedback() {
       .map((q) => ({ question_id: q.id, ...courseAnswers[q.id] }))
       .filter((a) => a.option_id !== null || a.text_answer.trim() !== "");
 
-  const fail = (error, fallback) =>
-    showNotification({
-      title: "Not saved",
-      message: error?.response?.data?.detail || fallback,
-      color: "red",
-    });
+  // A refused save or submit. 409: the form was already submitted (another
+  // tab, or a reply that never arrived), so it is done. 400 on an unknown or
+  // missing course: the course list changed on the server, so reload it.
+  const fail = async (error, title, fallback) => {
+    const status = error?.response?.status;
+    const detail = error?.response?.data?.detail || "";
+    if (status === 409) {
+      setFilled(true);
+      return;
+    }
+    showNotification({ title, message: detail || fallback, color: "red" });
+    if (
+      status === 400 &&
+      (detail.includes("not on your feedback form") ||
+        detail.startsWith("Please save your feedback for"))
+    ) {
+      await load();
+    }
+  };
 
   const saveAndContinue = async () => {
     const missing = missingSections();
@@ -219,9 +239,10 @@ export default function StudentFeedback() {
       );
     } catch (error) {
       setBusy(false);
-      fail(error, "Failed to save. Please try again.");
+      await fail(error, "Not saved", "Failed to save. Please try again.");
       return;
     }
+    setSaved((prev) => new Set(prev).add(course.course_id));
     if (!isLast) {
       setIndex((i) => i + 1);
       setShowErrors(false);
@@ -238,7 +259,7 @@ export default function StudentFeedback() {
       });
       setFilled(true);
     } catch (error) {
-      fail(error, "Failed to submit. Please try again.");
+      await fail(error, "Not submitted", "Failed to submit. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -253,7 +274,12 @@ export default function StudentFeedback() {
         {courseLabel(course)}
         {course.instructor_name ? ` · ${course.instructor_name}` : ""}
       </Title>
-      <Progress value={(index / courses.length) * 100} mt="md" mb="lg" />
+      <Progress
+        value={(saved.size / courses.length) * 100}
+        aria-label="Courses saved"
+        mt="md"
+        mb="lg"
+      />
 
       {SECTIONS.map((section) => {
         const sectionQuestions = questions.filter(

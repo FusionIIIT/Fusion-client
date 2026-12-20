@@ -194,4 +194,93 @@ describe("StudentCourseFeedbackForm", () => {
     );
     expect(screen.getByText("Course 1 of 2")).toBeInTheDocument();
   });
+
+  it("progress counts saved courses, not the course on screen", async () => {
+    renderWith({
+      ...OPEN,
+      courses: COURSES,
+      questions: [ATTENDANCE],
+      drafts: {
+        8: {
+          has_lab: true,
+          answers: [{ question_id: 1, option_id: 11, text_answer: "" }],
+        },
+      },
+    });
+    expect(await screen.findByText("Course 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+  });
+
+  it("reloads the form when the course list changed on the server", async () => {
+    axios.post.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { detail: "This course is not on your feedback form." },
+      },
+    });
+    renderWith({ ...OPEN, courses: COURSES, questions: [ATTENDANCE] });
+    fireEvent.click(await screen.findByRole("radio", { name: /Above 75%/ }));
+    axios.get.mockResolvedValueOnce({
+      data: { ...OPEN, courses: [COURSES[1]], questions: [ATTENDANCE] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save & Next" }));
+    expect(await screen.findByText("Course 1 of 1")).toBeInTheDocument();
+    expect(screen.getByText(/CS2004 — Algorithms/)).toBeInTheDocument();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("reloads the form when submit names a course not saved", async () => {
+    axios.post
+      .mockResolvedValueOnce({ data: { detail: "Saved" } })
+      .mockRejectedValueOnce({
+        response: {
+          status: 400,
+          data: { detail: "Please save your feedback for: CS2005." },
+        },
+      });
+    renderWith({ ...OPEN, courses: [COURSES[0]], questions: [ATTENDANCE] });
+    fireEvent.click(await screen.findByRole("radio", { name: /Above 75%/ }));
+    axios.get.mockResolvedValueOnce({
+      data: {
+        ...OPEN,
+        courses: [
+          COURSES[0],
+          { course_id: 9, code: "CS2005", name: "Networks" },
+        ],
+        questions: [ATTENDANCE],
+        drafts: {
+          7: {
+            has_lab: true,
+            answers: [{ question_id: 1, option_id: 11, text_answer: "" }],
+          },
+        },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit Feedback" }));
+    expect(await screen.findByText(/CS2005 — Networks/)).toBeInTheDocument();
+    expect(screen.getByText("Course 2 of 2")).toBeInTheDocument();
+    expect(showNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Not submitted" }),
+    );
+  });
+
+  it("treats an already-filled answer to submit as done", async () => {
+    axios.post
+      .mockResolvedValueOnce({ data: { detail: "Saved" } })
+      .mockRejectedValueOnce({
+        response: { status: 409, data: { detail: "Already filled." } },
+      });
+    renderWith({ ...OPEN, courses: [COURSES[0]], questions: [ATTENDANCE] });
+    fireEvent.click(await screen.findByRole("radio", { name: /Above 75%/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit Feedback" }));
+    expect(
+      await screen.findByText(/already submitted feedback/i),
+    ).toBeInTheDocument();
+    expect(showNotification).not.toHaveBeenCalledWith(
+      expect.objectContaining({ color: "red" }),
+    );
+  });
 });
