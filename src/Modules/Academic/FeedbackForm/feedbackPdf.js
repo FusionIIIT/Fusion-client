@@ -54,7 +54,17 @@ function drawCourse(doc, report, { title, term }) {
       q.comments.forEach((c) => comments.push({ question: q.text, text: c }));
     });
     if (scaled.length === 0) return;
-    const options = Object.keys(scaled[0].counts);
+    // Consecutive questions with the same options share one table.
+    const tables = [];
+    scaled.forEach((q) => {
+      const options = Object.keys(q.counts);
+      const last = tables[tables.length - 1];
+      if (last && last.options.join("\u0000") === options.join("\u0000")) {
+        last.questions.push(q);
+      } else {
+        tables.push({ options, questions: [q] });
+      }
+    });
     if (y > bottom - 30) {
       doc.addPage();
       y = 16;
@@ -62,20 +72,24 @@ function drawCourse(doc, report, { title, term }) {
     doc.setFont("helvetica", "bold").setFontSize(10);
     doc.text(sectionLabel(section.section), MARGIN, y);
     doc.setFont("helvetica", "normal");
-    autoTable(doc, {
-      startY: y + 2,
-      margin: { left: MARGIN, right: MARGIN },
-      head: [["Question", ...options, "Total"]],
-      body: scaled.map((q) => {
-        const values = options.map((o) => q.counts[o] ?? 0);
-        return [q.text, ...values, values.reduce((a, b) => a + b, 0)];
-      }),
-      theme: "grid",
-      styles: { fontSize: 9, cellPadding: 1.8 },
-      headStyles: { fillColor: [235, 240, 250], textColor: 20 },
-      columnStyles: { 0: { cellWidth: 80 } },
+    y += 2;
+    tables.forEach(({ options, questions }) => {
+      autoTable(doc, {
+        startY: y,
+        margin: { left: MARGIN, right: MARGIN },
+        head: [["Question", ...options, "Total"]],
+        body: questions.map((q) => {
+          const values = options.map((o) => q.counts[o] ?? 0);
+          return [q.text, ...values, values.reduce((a, b) => a + b, 0)];
+        }),
+        theme: "grid",
+        styles: { fontSize: 9, cellPadding: 1.8 },
+        headStyles: { fillColor: [235, 240, 250], textColor: 20 },
+        columnStyles: { 0: { cellWidth: 80 } },
+      });
+      y = doc.lastAutoTable.finalY + 3;
     });
-    y = doc.lastAutoTable.finalY + 9;
+    y += 6;
   });
 
   if (comments.length) {

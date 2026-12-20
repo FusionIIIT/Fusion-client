@@ -73,6 +73,26 @@ describe("buildFeedbackPdf", () => {
     expect(options.body[0]).toEqual(["Clarity", 2, 1, 0, 3]);
   });
 
+  it("starts a new table when a question has other options", () => {
+    autoTable.mockClear();
+    const mixed = report("CS2003");
+    mixed.stats.sections[0].questions.push({
+      question_id: 2,
+      text: "Punctual",
+      counts: { "< 80%": 0, "95% - 100%": 3 },
+      comments: [],
+    });
+    buildFeedbackPdf([mixed], { title: "Course Feedback", term: TERM });
+    expect(autoTable).toHaveBeenCalledTimes(2);
+    expect(autoTable.mock.calls[1][1].head[0]).toEqual([
+      "Question",
+      "< 80%",
+      "95% - 100%",
+      "Total",
+    ]);
+    expect(autoTable.mock.calls[1][1].body[0]).toEqual(["Punctual", 0, 3, 3]);
+  });
+
   it("writes the comments", () => {
     const doc = buildFeedbackPdf([report("CS2003", ["Very clear"])], {
       title: "Course Feedback",
