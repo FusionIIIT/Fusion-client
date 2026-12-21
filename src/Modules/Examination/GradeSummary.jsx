@@ -11,6 +11,7 @@ import {
   Group,
   Center,
   Alert,
+  Switch,
 } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { showNotification } from "@mantine/notifications";
@@ -21,12 +22,84 @@ import {
   grade_summary,
 } from "./routes/examinationRoutes.jsx";
 
+// Grade columns in display order: response key, header and cell colours.
+const GRADE_COLUMNS = [
+  { key: "grade_o", label: "O", head: "#d0ebff", cell: "#e7f5ff" },
+  { key: "grade_a_plus", label: "A+", head: "#d0ebff", cell: "#e7f5ff" },
+  { key: "grade_a", label: "A", head: "#d0ebff", cell: "#e7f5ff" },
+  { key: "grade_b_plus", label: "B+", head: "#ffe0b2", cell: "#fff3e0" },
+  { key: "grade_b", label: "B", head: "#ffe0b2", cell: "#fff3e0" },
+  { key: "grade_c_plus", label: "C+", head: "#fff4cc", cell: "#fff9e6" },
+  { key: "grade_c", label: "C", head: "#fff4cc", cell: "#fff9e6" },
+  { key: "grade_d_plus", label: "D+", head: "#ffd9cc", cell: "#ffeee6" },
+  { key: "grade_d", label: "D", head: "#ffd9cc", cell: "#ffeee6" },
+  { key: "grade_f", label: "F", head: "#ffcccc", cell: "#ffe6e6", red: true },
+  { key: "grade_cd", label: "CD", head: "#e9ecef", cell: "#f3f4f6" },
+  { key: "grade_s", label: "S", head: "#e9ecef", cell: "#f3f4f6" },
+  { key: "grade_x", label: "X", head: "#e9ecef", cell: "#f3f4f6" },
+];
+
+export const sectionName = (section) =>
+  section.section_label
+    ? `Section ${section.section_label}`
+    : "No section recorded";
+
+const csvText = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+// One CSV line per course. With sections on, a Section column is added and
+// each section-wise course is followed by one line per section; the Section
+// column is blank on a single-offering course. With sections off the file is
+// the plain course list.
+export function gradeSummaryCsv(courses, withSections = false) {
+  const headers = [
+    "S.No.",
+    "Course Code",
+    "Course Name",
+    ...(withSections ? ["Section"] : []),
+    "Course Instructor",
+    ...GRADE_COLUMNS.map((column) => column.label),
+    "Total Students",
+  ];
+  const lines = [headers.join(",")];
+  courses.forEach((course) => {
+    const sections = withSections ? course.sections || [] : [];
+    lines.push(
+      [
+        course.sno,
+        course.course_code,
+        csvText(course.course_name),
+        ...(withSections
+          ? [csvText(sections.length ? "All sections" : "")]
+          : []),
+        csvText(course.course_instructor || "N/A"),
+        ...GRADE_COLUMNS.map((column) => course[column.key]),
+        course.total_students,
+      ].join(","),
+    );
+    sections.forEach((section) => {
+      lines.push(
+        [
+          "",
+          course.course_code,
+          csvText(course.course_name),
+          csvText(sectionName(section)),
+          csvText(section.instructor || "N/A"),
+          ...GRADE_COLUMNS.map((column) => section[column.key]),
+          section.total_students,
+        ].join(","),
+      );
+    });
+  });
+  return lines.join("\n");
+}
+
 export default function GradeSummary() {
   const userRole = useSelector((state) => state.user.role);
   const [academicYears, setAcademicYears] = useState([]);
   const [loading, setLoading] = useState(false);
   const [gradeSummaryData, setGradeSummaryData] = useState([]);
   const [error, setError] = useState(null);
+  const [showSections, setShowSections] = useState(false);
 
   const [selectedAcademicYear, setSelectedAcademicYear] = useState("");
   const [selectedSemesterType, setSelectedSemesterType] = useState("");
@@ -45,13 +118,16 @@ export default function GradeSummary() {
           headers: { Authorization: `Token ${token}` },
         });
         setAcademicYears(
-          response.data.academic_years.slice().sort((a, b) => b.localeCompare(a)).map((year) => ({
-            value: year,
-            label: year,
-          }))
+          response.data.academic_years
+            .slice()
+            .sort((a, b) => b.localeCompare(a))
+            .map((year) => ({
+              value: year,
+              label: year,
+            })),
         );
-      } catch (error) {
-        console.error("Error fetching academic years:", error);
+      } catch (err) {
+        console.error("Error fetching academic years:", err);
         showNotification({
           title: "Error",
           message: "Failed to fetch academic years",
@@ -82,12 +158,12 @@ export default function GradeSummary() {
         },
         {
           headers: { Authorization: `Token ${token}` },
-        }
+        },
       );
 
       setGradeSummaryData(response.data.grade_summary);
-    } catch (error) {
-      console.error("Error fetching grade summary:", error);
+    } catch (err) {
+      console.error("Error fetching grade summary:", err);
       setError("Failed to fetch grade summary data");
       showNotification({
         title: "Error",
@@ -100,52 +176,7 @@ export default function GradeSummary() {
   };
 
   const exportToExcel = () => {
-    const headers = [
-      "S.No.",
-      "Course Code",
-      "Course Name",
-      "Course Instructor",
-      "O",
-      "A+",
-      "A",
-      "B+",
-      "B",
-      "C+",
-      "C",
-      "D+",
-      "D",
-      "F",
-      "CD",
-      "S",
-      "X",
-      "Total Students",
-    ];
-
-    const csvContent = [
-      headers.join(","),
-      ...gradeSummaryData.map((course) =>
-        [
-          course.sno,
-          course.course_code,
-          `"${course.course_name}"`,
-          `"${course.course_instructor || "N/A"}"`,
-          course.grade_o,
-          course.grade_a_plus,
-          course.grade_a,
-          course.grade_b_plus,
-          course.grade_b,
-          course.grade_c_plus,
-          course.grade_c,
-          course.grade_d_plus,
-          course.grade_d,
-          course.grade_f,
-          course.grade_cd,
-          course.grade_s,
-          course.grade_x,
-          course.total_students,
-        ].join(",")
-      ),
-    ].join("\n");
+    const csvContent = gradeSummaryCsv(gradeSummaryData, showSections);
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
@@ -153,7 +184,7 @@ export default function GradeSummary() {
     link.setAttribute("href", url);
     link.setAttribute(
       "download",
-      `Grade_Summary_${selectedAcademicYear}_${selectedSemesterType.replace(" ", "_")}.csv`
+      `Grade_Summary_${selectedAcademicYear}_${selectedSemesterType.replace(" ", "_")}.csv`,
     );
     link.style.visibility = "hidden";
     document.body.appendChild(link);
@@ -167,6 +198,10 @@ export default function GradeSummary() {
     });
   };
 
+  const hasSections = gradeSummaryData.some(
+    (course) => (course.sections || []).length > 0,
+  );
+
   const renderTable = () => {
     if (gradeSummaryData.length === 0) {
       return (
@@ -176,87 +211,120 @@ export default function GradeSummary() {
       );
     }
 
-    const rows = gradeSummaryData.map((course) => (
-      <Table.Tr key={course.sno}>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#f8f9fa" }}>
-          <Text size="sm" fw={500}>{course.sno}</Text>
+    const gradeCells = (row, muted) =>
+      GRADE_COLUMNS.map((column) => (
+        <Table.Td
+          key={column.key}
+          style={{
+            textAlign: "center",
+            backgroundColor: muted ? "#fbfcfd" : column.cell,
+          }}
+        >
+          <Text
+            size="sm"
+            fw={column.red ? 600 : 500}
+            c={column.red ? "red" : muted ? "dimmed" : undefined}
+          >
+            {row[column.key]}
+          </Text>
         </Table.Td>
-        <Table.Td style={{ minWidth: "100px" }}>
-          <Text fw={600} c="blue">{course.course_code}</Text>
-        </Table.Td>
-        <Table.Td style={{ minWidth: "250px" }}>
-          <Text size="sm" fw={500}>{course.course_name}</Text>
-        </Table.Td>
-        <Table.Td style={{ minWidth: "200px" }}>
-          <Text size="sm" c="dimmed">{course.course_instructor || "N/A"}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#e7f5ff" }}>
-          <Text size="sm" fw={500}>{course.grade_o}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#e7f5ff" }}>
-          <Text size="sm" fw={500}>{course.grade_a_plus}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#e7f5ff" }}>
-          <Text size="sm" fw={500}>{course.grade_a}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#fff3e0" }}>
-          <Text size="sm" fw={500}>{course.grade_b_plus}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#fff3e0" }}>
-          <Text size="sm" fw={500}>{course.grade_b}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#fff9e6" }}>
-          <Text size="sm" fw={500}>{course.grade_c_plus}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#fff9e6" }}>
-          <Text size="sm" fw={500}>{course.grade_c}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#ffeee6" }}>
-          <Text size="sm" fw={500}>{course.grade_d_plus}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#ffeee6" }}>
-          <Text size="sm" fw={500}>{course.grade_d}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#ffe6e6" }}>
-          <Text size="sm" fw={600} c="red">{course.grade_f}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#f3f4f6" }}>
-          <Text size="sm" fw={500}>{course.grade_cd}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#f3f4f6" }}>
-          <Text size="sm" fw={500}>{course.grade_s}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#f3f4f6" }}>
-          <Text size="sm" fw={500}>{course.grade_x}</Text>
-        </Table.Td>
-        <Table.Td style={{ textAlign: "center", backgroundColor: "#e8f5e9" }}>
-          <Text size="sm" fw={700} c="green">{course.total_students}</Text>
-        </Table.Td>
-      </Table.Tr>
-    ));
+      ));
+
+    const rows = gradeSummaryData.flatMap((course) => {
+      const sections = showSections ? course.sections || [] : [];
+      const courseRow = (
+        <Table.Tr key={course.sno}>
+          <Table.Td style={{ textAlign: "center", backgroundColor: "#f8f9fa" }}>
+            <Text size="sm" fw={500}>
+              {course.sno}
+            </Text>
+          </Table.Td>
+          <Table.Td style={{ minWidth: "100px" }}>
+            <Text fw={600} c="blue">
+              {course.course_code}
+            </Text>
+          </Table.Td>
+          <Table.Td style={{ minWidth: "250px" }}>
+            <Text size="sm" fw={500}>
+              {course.course_name}
+            </Text>
+          </Table.Td>
+          <Table.Td style={{ minWidth: "200px" }}>
+            <Text size="sm" c="dimmed">
+              {course.course_instructor || "N/A"}
+            </Text>
+          </Table.Td>
+          {gradeCells(course, false)}
+          <Table.Td style={{ textAlign: "center", backgroundColor: "#e8f5e9" }}>
+            <Text size="sm" fw={700} c="green">
+              {course.total_students}
+            </Text>
+          </Table.Td>
+        </Table.Tr>
+      );
+      if (sections.length === 0) return [courseRow];
+      return [
+        courseRow,
+        ...sections.map((section) => (
+          <Table.Tr
+            key={`${course.sno}-${section.section_label ?? "none"}-${section.instructor}`}
+            style={{ backgroundColor: "#fbfcfd" }}
+          >
+            <Table.Td style={{ backgroundColor: "#f8f9fa" }} />
+            <Table.Td colSpan={2} style={{ paddingLeft: 40 }}>
+              <Text size="sm" fw={500}>
+                {sectionName(section)}
+              </Text>
+            </Table.Td>
+            <Table.Td>
+              <Text size="sm" c="dimmed">
+                {section.instructor || "N/A"}
+              </Text>
+            </Table.Td>
+            {gradeCells(section, true)}
+            <Table.Td
+              style={{ textAlign: "center", backgroundColor: "#f1f8f2" }}
+            >
+              <Text size="sm" fw={600} c="green">
+                {section.total_students}
+              </Text>
+            </Table.Td>
+          </Table.Tr>
+        )),
+      ];
+    });
 
     return (
       <Table striped={false} highlightOnHover withTableBorder>
         <Table.Thead>
           <Table.Tr style={{ backgroundColor: "#f1f3f5" }}>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600 }}>S.No.</Table.Th>
+            <Table.Th style={{ textAlign: "center", fontWeight: 600 }}>
+              S.No.
+            </Table.Th>
             <Table.Th style={{ fontWeight: 600 }}>Course Code</Table.Th>
             <Table.Th style={{ fontWeight: 600 }}>Course Name</Table.Th>
             <Table.Th style={{ fontWeight: 600 }}>Course Instructor</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#d0ebff" }}>O</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#d0ebff" }}>A+</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#d0ebff" }}>A</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#ffe0b2" }}>B+</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#ffe0b2" }}>B</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#fff4cc" }}>C+</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#fff4cc" }}>C</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#ffd9cc" }}>D+</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#ffd9cc" }}>D</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#ffcccc" }}>F</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#e9ecef" }}>CD</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#e9ecef" }}>S</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#e9ecef" }}>X</Table.Th>
-            <Table.Th style={{ textAlign: "center", fontWeight: 600, backgroundColor: "#c8e6c9" }}>Total</Table.Th>
+            {GRADE_COLUMNS.map((column) => (
+              <Table.Th
+                key={column.key}
+                style={{
+                  textAlign: "center",
+                  fontWeight: 600,
+                  backgroundColor: column.head,
+                }}
+              >
+                {column.label}
+              </Table.Th>
+            ))}
+            <Table.Th
+              style={{
+                textAlign: "center",
+                fontWeight: 600,
+                backgroundColor: "#c8e6c9",
+              }}
+            >
+              Total
+            </Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>{rows}</Table.Tbody>
@@ -267,7 +335,6 @@ export default function GradeSummary() {
   return (
     <Card shadow="sm" p="md" radius="md" withBorder>
       <Paper p="md" style={{ position: "relative" }}>
-
         {error && (
           <Alert
             color="red"
@@ -306,7 +373,7 @@ export default function GradeSummary() {
 
         {selectedAcademicYear && selectedSemesterType && (
           <Grid gutter="md" mt="md">
-            <Grid.Col xs={12} sm={8}></Grid.Col>
+            <Grid.Col xs={12} sm={8} />
             <Grid.Col
               xs={12}
               sm={4}
@@ -337,15 +404,30 @@ export default function GradeSummary() {
                   Grade Summary - {selectedAcademicYear} ({selectedSemesterType}
                   )
                 </Text>
-                <Button
-                  onClick={exportToExcel}
-                  leftSection={<IconDownload size={16} />}
-                  variant="outline"
-                  color="blue"
-                  size="sm"
-                >
-                  Export Excel
-                </Button>
+                <Group gap="md">
+                  <Switch
+                    label="Show sections"
+                    checked={showSections}
+                    onChange={(event) =>
+                      setShowSections(event.currentTarget.checked)
+                    }
+                    disabled={!hasSections}
+                    title={
+                      hasSections
+                        ? "Show each section's split under its course"
+                        : "No course in this term was graded section-wise"
+                    }
+                  />
+                  <Button
+                    onClick={exportToExcel}
+                    leftSection={<IconDownload size={16} />}
+                    variant="outline"
+                    color="blue"
+                    size="sm"
+                  >
+                    Export Excel
+                  </Button>
+                </Group>
               </Group>
 
               <Paper withBorder style={{ overflow: "auto" }}>
@@ -365,7 +447,8 @@ export default function GradeSummary() {
                     No grades submitted yet
                   </Text>
                   <Text size="sm" c="dimmed">
-                    Grades have not been submitted for {selectedAcademicYear} - {selectedSemesterType}
+                    Grades have not been submitted for {selectedAcademicYear} -{" "}
+                    {selectedSemesterType}
                   </Text>
                 </Stack>
               </Center>
