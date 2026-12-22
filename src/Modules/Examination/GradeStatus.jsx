@@ -27,7 +27,12 @@ import {
   get_student_grades_academic_years,
   download_grades_prof,
 } from "./routes/examinationRoutes.jsx";
-import { canAllowResubmission, formatSubmittedAt } from "./gradeStatusUtils";
+import {
+  canAllowResubmission,
+  filterGradeStatus,
+  formatSubmittedAt,
+  gradeStatusCounts,
+} from "./gradeStatusUtils";
 import GradeStatusBadge from "./GradeStatusBadge";
 import { saveBlob } from "./gradeSheetPdf";
 import AllowResubmissionModal from "./AllowResubmissionModal";
@@ -46,6 +51,7 @@ export default function GradeStatus() {
   // Filter toggles
   const [showSubmitted, setShowSubmitted] = useState(true);
   const [showNotSubmitted, setShowNotSubmitted] = useState(true);
+  const [swayamOnly, setSwayamOnly] = useState(false);
   const [viewModal, setViewModal] = useState({
     open: false,
     pdfUrl: null,
@@ -217,38 +223,15 @@ export default function GradeStatus() {
     });
   };
 
-  const getFilteredData = () => {
-    return gradeStatusData.filter((course) => {
-      if (course.submitted === "Submitted" && !showSubmitted) return false;
-      if (course.submitted === "Not Submitted" && !showNotSubmitted)
-        return false;
-      return true;
+  const getFilteredData = () =>
+    filterGradeStatus(gradeStatusData, {
+      showSubmitted,
+      showNotSubmitted,
+      swayamOnly,
     });
-  };
 
   // Get counts for different statuses
-  const getCounts = () => {
-    const submitted = gradeStatusData.filter(
-      (c) => c.submitted === "Submitted",
-    ).length;
-    const notSubmitted = gradeStatusData.filter(
-      (c) => c.submitted === "Not Submitted",
-    ).length;
-    const verified = gradeStatusData.filter(
-      (c) => c.verified === "Verified",
-    ).length;
-    const validated = gradeStatusData.filter(
-      (c) => c.validated === "Validated",
-    ).length;
-
-    return {
-      submitted,
-      notSubmitted,
-      verified,
-      validated,
-      total: gradeStatusData.length,
-    };
-  };
+  const getCounts = () => gradeStatusCounts(gradeStatusData, swayamOnly);
 
   // Export to Excel function
   const exportToExcel = () => {
@@ -481,6 +464,25 @@ export default function GradeStatus() {
                   Grade Status - {selectedAcademicYear} ({selectedSemesterType})
                 </Text>
                 <Group gap="lg">
+                  <Flex align="center" gap="sm">
+                    <Switch
+                      checked={swayamOnly}
+                      onChange={(event) =>
+                        setSwayamOnly(event.currentTarget.checked)
+                      }
+                      color="violet"
+                      aria-label="Only SWAYAM courses"
+                      size="sm"
+                    />
+                    <Group gap="xs">
+                      <Badge color="violet" variant="filled" size="sm">
+                        Swayam
+                      </Badge>
+                      <Text size="sm" c="dimmed">
+                        ({getCounts().swayam})
+                      </Text>
+                    </Group>
+                  </Flex>
                   <Flex align="center" gap="sm">
                     <Switch
                       checked={showSubmitted}

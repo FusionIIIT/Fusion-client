@@ -30,3 +30,34 @@ export const formatSubmittedAt = (value) => {
 // on the roles the account holds.
 export const RESUBMISSION_ROLES = ["Dean Academic", "acadadmin"];
 export const canAllowResubmission = (role) => RESUBMISSION_ROLES.includes(role);
+
+// SWAYAM switch: on shows only SWAYAM courses, off shows every course. The
+// server marks each row with is_swayam (course code starts with SW).
+const inSwayamScope = (row, swayamOnly) =>
+  !swayamOnly || Boolean(row.is_swayam);
+
+export const filterGradeStatus = (
+  rows,
+  { showSubmitted, showNotSubmitted, swayamOnly },
+) =>
+  rows.filter((row) => {
+    if (!inSwayamScope(row, swayamOnly)) return false;
+    if (row.submitted === "Submitted" && !showSubmitted) return false;
+    if (row.submitted === "Not Submitted" && !showNotSubmitted) return false;
+    return true;
+  });
+
+// Submitted / Not Submitted counts follow the SWAYAM switch; the SWAYAM count
+// is always every SWAYAM course of the term.
+export const gradeStatusCounts = (rows, swayamOnly) => {
+  const scoped = rows.filter((row) => inSwayamScope(row, swayamOnly));
+  const count = (list, test) => list.filter(test).length;
+  return {
+    swayam: count(rows, (r) => r.is_swayam),
+    submitted: count(scoped, (r) => r.submitted === "Submitted"),
+    notSubmitted: count(scoped, (r) => r.submitted === "Not Submitted"),
+    verified: count(scoped, (r) => r.verified === "Verified"),
+    validated: count(scoped, (r) => r.validated === "Validated"),
+    total: scoped.length,
+  };
+};
