@@ -304,6 +304,10 @@ export default function StudentThesisPage() {
         labelPosition="left"
         my="md"
       />
+      <Text size="sm" c="dimmed" mb="sm">
+        Only for a guide from outside IIITDM Jabalpur. Leave this empty if you
+        have none; do not enter your own details.
+      </Text>
 
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, md: 6 }}>

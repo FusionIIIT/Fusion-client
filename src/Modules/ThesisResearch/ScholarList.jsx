@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Group, Select, Text, TextInput } from "@mantine/core";
+import {
+  Button,
+  Card,
+  Group,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import PropTypes from "prop-types";
@@ -14,6 +22,7 @@ import {
 } from "../../routes/academicRoutes";
 import { formatStamp } from "../../lib/datetime";
 import { ScholarDataState, authHeaders, useScholarData } from "./ScholarData";
+import ScholarDetails from "./ScholarDetails";
 import SupervisorLoad from "./SupervisorLoad";
 
 const orDash = (value) => value || "—";
@@ -155,6 +164,7 @@ function Scholars() {
   const { data, setData, error, retry } = useScholarData(scholarListRoute);
   const [chosen, setChosen] = useState({});
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   // Another role sees other scholars, so its list starts unfiltered.
   useEffect(() => setChosen({}), [role]);
@@ -244,23 +254,38 @@ function Scholars() {
               ]
             : []
         }
-        renderAction={
-          role === "acadadmin"
-            ? (row) => (
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  disabled={row.locked}
-                  aria-label={`${row.defence_date ? "Edit" : "Add"} date of defence of ${row.roll_no}`}
-                  onClick={() => setEditing(row)}
-                >
-                  {row.defence_date ? "Edit date" : "Add date"}
-                </Button>
-              )
-            : null
-        }
+        renderAction={(row) => (
+          <Stack gap={6} align="center">
+            <Button
+              size="compact-xs"
+              variant="light"
+              aria-label={`View ${row.roll_no}`}
+              onClick={() => setViewing(row)}
+            >
+              View
+            </Button>
+            {role === "acadadmin" && (
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={row.locked}
+                aria-label={`${row.defence_date ? "Edit" : "Add"} date of defence of ${row.roll_no}`}
+                onClick={() => setEditing(row)}
+              >
+                {row.defence_date ? "Edit date" : "Add date"}
+              </Button>
+            )}
+          </Stack>
+        )}
       />
 
+      {viewing && (
+        <ScholarDetails
+          rollNo={viewing.roll_no}
+          name={viewing.name}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {editing && (
         <DefenceDateModal
           key={editing.roll_no}
