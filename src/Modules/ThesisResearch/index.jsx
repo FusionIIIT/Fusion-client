@@ -6,6 +6,8 @@ import { ModuleRoutes } from "../../ui/routing/ModuleRoutes";
 import { pagesForRole } from "../../ui/nav/roles";
 import { THESIS_BASE, THESIS_PAGES } from "./pages";
 
+const ScholarList = lazy(() => import("./ScholarList"));
+
 const COMPONENTS = {
   studentThesis: lazy(() => import("./StudentThesisPage")),
   studentThesisSubmissionPhd: lazy(
@@ -26,6 +28,7 @@ const COMPONENTS = {
   ),
 
   supervisorDashboard: lazy(() => import("./SupervisorDashboard")),
+  supervisorScholarList: ScholarList,
   supervisorComprehensiveExam: lazy(
     () => import("./ComprehensiveExam/SupervisorComprehensiveExamDashboard"),
   ),
@@ -47,6 +50,7 @@ const COMPONENTS = {
   ),
 
   hodDashboard: lazy(() => import("./HODDashboard")),
+  hodScholarList: ScholarList,
   hodComprehensiveExam: lazy(
     () => import("./ComprehensiveExam/HODComprehensiveExamDashboard"),
   ),
@@ -57,6 +61,7 @@ const COMPONENTS = {
   hodExaminerPanel: lazy(() => import("./HODThesisExaminerPanel")),
 
   deanDashboard: lazy(() => import("./DeanDashboard")),
+  deanScholarList: ScholarList,
   deanComprehensiveExam: lazy(
     () => import("./ComprehensiveExam/DeanComprehensiveExamDashboard"),
   ),
@@ -69,6 +74,7 @@ const COMPONENTS = {
   directorDashboard: lazy(() => import("./ThesisSubmission/DirectorDashboard")),
 
   adminThesisGrades: lazy(() => import("./AdminThesisGrades")),
+  adminScholarList: ScholarList,
   adminComprehensiveEligibility: lazy(
     () => import("./ComprehensiveExam/AcademicOfficeComprehensiveExamList"),
   ),
