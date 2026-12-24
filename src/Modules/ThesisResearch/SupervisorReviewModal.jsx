@@ -101,6 +101,7 @@ export default function SupervisorReviewModal({ thesis, onClose, refresh }) {
     supervisor_consented,
     co_supervisor_consented,
     load: supLoad,
+    load_filled,
     hod_remarks,
   } = form;
 
@@ -220,6 +221,12 @@ export default function SupervisorReviewModal({ thesis, onClose, refresh }) {
         {is_supervisor && (
           <>
             <Text fw={500}>Supervisor Load</Text>
+            {load_filled && !readOnly && (
+              <Text size="sm" c="dimmed">
+                Counted from your approved scholars in Fusion, not including
+                this student. Correct the numbers if any scholar is missing.
+              </Text>
+            )}
             <Table striped highlightOnHover>
               <thead>
                 <tr>
