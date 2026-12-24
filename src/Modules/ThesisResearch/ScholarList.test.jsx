@@ -108,7 +108,7 @@ describe("ScholarList", () => {
     expect(screen.getByText("23PCSO01")).toBeInTheDocument();
   });
 
-  it("gives an HOD no discipline filter, and nobody but the office an action", async () => {
+  it("gives an HOD no discipline filter, and nobody but the office a date to edit", async () => {
     show("HOD (CSE)", "discipline");
     await rowOf("23PCSO01");
 
@@ -116,7 +116,9 @@ describe("ScholarList", () => {
       screen.queryByRole("textbox", { name: "Discipline" }),
     ).not.toBeInTheDocument();
     expect(headers()).not.toContain("My role");
-    expect(headers()).not.toContain("Action");
+    expect(
+      screen.queryByRole("button", { name: /date of defence/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("tells faculty which scholars they supervise and co-supervise", async () => {
@@ -186,7 +188,10 @@ describe("ScholarList", () => {
       scholar("20PECO02", { status: "Alumni", locked: true }),
     ]);
     const row = await rowOf("20PECO02");
-    expect(within(row).getByRole("button")).toBeDisabled();
+    expect(
+      within(row).getByRole("button", { name: /Add date/ }),
+    ).toBeDisabled();
+    expect(within(row).getByRole("button", { name: /View/ })).toBeEnabled();
   });
 
   it("offers to try again when the list does not load", async () => {

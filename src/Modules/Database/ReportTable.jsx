@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   Group,
-  ScrollArea,
   Stack,
   Table,
   Text,
@@ -166,6 +165,14 @@ async function writeWorkbook(columns, rows, filename, sheetName, total) {
 
 const NO_TOTALS = [];
 
+// The action column stays in view while a wide table scrolls sideways.
+const PINNED = { position: "sticky", right: 0 };
+const PINNED_CELL = {
+  ...PINNED,
+  background: "#ffffff",
+  boxShadow: "-1px 0 0 #dee2e6",
+};
+
 export default function ReportTable({
   columns,
   rows,
@@ -274,10 +281,17 @@ export default function ReportTable({
           {rows.length ? "Nothing matches that search." : "No rows to show."}
         </Text>
       ) : (
-        <ScrollArea.Autosize mah="58vh" type="auto">
+        // One box that scrolls both ways, so the header and the action column
+        // stick to it (ScrollArea.Autosize widens to fit the table instead).
+        <div style={{ maxHeight: "58vh", overflow: "auto" }}>
           <Table striped highlightOnHover withTableBorder miw={1100}>
             <Table.Thead
-              style={{ position: "sticky", top: 0, background: "#f8fafc" }}
+              style={{
+                position: "sticky",
+                top: 0,
+                zIndex: 1,
+                background: "#f8fafc",
+              }}
             >
               <Table.Tr>
                 <Table.Th w={70}>{SERIAL_LABEL}</Table.Th>
@@ -310,7 +324,7 @@ export default function ReportTable({
                     </Table.Th>
                   );
                 })}
-                {renderAction && <Table.Th>Action</Table.Th>}
+                {renderAction && <Table.Th style={PINNED}>Action</Table.Th>}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -322,7 +336,9 @@ export default function ReportTable({
                   {columns.map((column) => (
                     <Table.Td key={column.key}>{shown(column, row)}</Table.Td>
                   ))}
-                  {renderAction && <Table.Td>{renderAction(row)}</Table.Td>}
+                  {renderAction && (
+                    <Table.Td style={PINNED_CELL}>{renderAction(row)}</Table.Td>
+                  )}
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -338,7 +354,7 @@ export default function ReportTable({
               </Table.Tfoot>
             )}
           </Table>
-        </ScrollArea.Autosize>
+        </div>
       )}
     </Stack>
   );
