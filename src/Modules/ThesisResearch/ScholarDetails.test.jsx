@@ -6,8 +6,13 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ScholarList from "./ScholarList";
+import { downloadCsv } from "../../helper/exportTable";
 import { theme } from "../../ui/theme/theme";
 
+vi.mock("../../helper/exportTable", () => ({
+  downloadCsv: vi.fn(),
+  downloadExcel: vi.fn(),
+}));
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 const SCHOLAR = {
@@ -22,7 +27,7 @@ const SCHOLAR = {
   external_co_supervisor: null,
   my_role: "Supervisor",
   research_theme: "Theme",
-  topic_status: "Approved",
+  proposal_status: "Approved",
   status: "Ongoing",
   defence_date: null,
   defence_year: null,
@@ -31,7 +36,7 @@ const SCHOLAR = {
 
 const DETAILS = {
   scholar: SCHOLAR,
-  topic: {
+  proposal: {
     category: "Regular",
     broad_area: "Machine learning",
     research_theme: "Graph learning",
@@ -103,7 +108,7 @@ async function openDetails(extra) {
   );
   fireEvent.click(await screen.findByRole("button", { name: "View 25MCSA01" }));
   const dialog = await screen.findByRole("dialog");
-  await within(dialog).findByText("Thesis topic");
+  await within(dialog).findByText("Thesis proposal");
   return within(dialog);
 }
 
@@ -115,7 +120,7 @@ afterEach(() => {
 });
 
 describe("a scholar opened from the list", () => {
-  it("shows the topic, committee, registrations and milestones", async () => {
+  it("shows the proposal, committee, registrations and milestones", async () => {
     const dialog = await openDetails();
     expect(dialog.getByText("Graph learning")).toBeInTheDocument();
     expect(dialog.getByText("R. Iyer, IIT Bombay")).toBeInTheDocument();
@@ -143,6 +148,31 @@ describe("a scholar opened from the list", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("downloads the announced grades and the thesis record", async () => {
+    const dialog = await openDetails();
+    fireEvent.click(
+      dialog.getByLabelText("Download 25MCSA01 Thesis Record as CSV"),
+    );
+    expect(downloadCsv.mock.calls[0][0].rows[0]).toMatchObject({
+      Record: "Thesis registration",
+      Semester: 3,
+      Grade: "SSX",
+    });
+    fireEvent.click(dialog.getByRole("tab", { name: "Semester Grades" }));
+    fireEvent.click(
+      dialog.getByLabelText("Download 25MCSA01 Semester Grades as CSV"),
+    );
+    expect(downloadCsv.mock.calls[1][0].rows).toEqual([
+      expect.objectContaining({
+        Semester: "Semester 1",
+        "Course code": "CS5001",
+        Grade: "A",
+        SPI: 9,
+        CPI: 8.8,
+      }),
+    ]);
+  });
+
   it("gives an HOD the thesis record without any grades", async () => {
     const dialog = await openDetails({
       results: null,
@@ -156,12 +186,12 @@ describe("a scholar opened from the list", () => {
 
   it("says when the student has not registered a supervisor", async () => {
     const dialog = await openDetails({
-      topic: null,
+      proposal: null,
       registrations: [],
       milestones: [],
     });
     expect(
-      dialog.getByText(/has not filled in Supervisor Registration/),
+      dialog.getByText(/has not filled in the Thesis Proposal/),
     ).toBeInTheDocument();
   });
 });

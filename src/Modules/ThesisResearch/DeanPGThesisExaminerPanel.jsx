@@ -37,6 +37,7 @@ import {
   deanThesisExaminerPanelDashboardRoute,
   deanRankAndInviteExaminerPanelRoute,
 } from "../../routes/academicRoutes";
+import TableExport from "../../components/TableExport";
 
 function authHeaders() {
   return { Authorization: `Token ${localStorage.getItem("authToken")}` };
@@ -97,59 +98,61 @@ function PanelCard({ panel, onRanked }) {
         {STATUS_LABEL[panel.status] || panel.status}
       </Badge>
 
-      <Table highlightOnHover withTableBorder>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Position</th>
-            <th>Email</th>
-            {panel.status === "dean_pending" && <th>Rank</th>}
-            {panel.status !== "dean_pending" && <th>Status</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {panel.candidates.map((c) => (
-            <tr key={c.id}>
-              <td>{c.name}</td>
-              <td>{c.position}</td>
-              <td>{c.email}</td>
-              {panel.status === "dean_pending" ? (
-                <td style={{ minWidth: 100 }}>
-                  <Select
-                    placeholder="Rank"
-                    data={rankOptions.filter(
-                      (opt) =>
-                        opt === ranks[c.id] ||
-                        !Object.entries(ranks).some(
-                          ([id, r]) => Number(id) !== c.id && r === opt,
-                        ),
-                    )}
-                    value={ranks[c.id] || null}
-                    onChange={(val) =>
-                      setRanks((prev) => ({ ...prev, [c.id]: val }))
-                    }
-                  />
-                </td>
-              ) : (
-                <td>
-                  <Badge
-                    color={
-                      c.status === "accepted"
-                        ? "green"
-                        : c.status === "rejected"
-                          ? "red"
-                          : "gray"
-                    }
-                    variant="light"
-                  >
-                    {c.status}
-                  </Badge>
-                </td>
-              )}
+      <TableExport filename={`Examiner Panel ${panel.batch_name}`}>
+        <Table highlightOnHover withTableBorder>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Position</th>
+              <th>Email</th>
+              {panel.status === "dean_pending" && <th>Rank</th>}
+              {panel.status !== "dean_pending" && <th>Status</th>}
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {panel.candidates.map((c) => (
+              <tr key={c.id}>
+                <td>{c.name}</td>
+                <td>{c.position}</td>
+                <td>{c.email}</td>
+                {panel.status === "dean_pending" ? (
+                  <td style={{ minWidth: 100 }}>
+                    <Select
+                      placeholder="Rank"
+                      data={rankOptions.filter(
+                        (opt) =>
+                          opt === ranks[c.id] ||
+                          !Object.entries(ranks).some(
+                            ([id, r]) => Number(id) !== c.id && r === opt,
+                          ),
+                      )}
+                      value={ranks[c.id] || null}
+                      onChange={(val) =>
+                        setRanks((prev) => ({ ...prev, [c.id]: val }))
+                      }
+                    />
+                  </td>
+                ) : (
+                  <td>
+                    <Badge
+                      color={
+                        c.status === "accepted"
+                          ? "green"
+                          : c.status === "rejected"
+                            ? "red"
+                            : "gray"
+                      }
+                      variant="light"
+                    >
+                      {c.status}
+                    </Badge>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableExport>
 
       {panel.status === "dean_pending" && (
         <Button

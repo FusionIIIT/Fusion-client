@@ -18,6 +18,7 @@ import {
   ATTEMPT_STATUS_COLOR,
 } from "./comprehensiveExamShared";
 import DeanApproveModal from "./DeanApproveModal";
+import TableExport from "../../../components/TableExport";
 
 export default function DeanComprehensiveExamDashboard() {
   const [pending, setPending] = useState([]);
@@ -64,42 +65,46 @@ export default function DeanComprehensiveExamDashboard() {
         Comprehensive Exam — Final Approval
       </Title>
 
-      <Table striped highlightOnHover>
-        <thead>
-          <tr>
-            <th>Roll No</th>
-            <th>Student</th>
-            <th>Attempt</th>
-            <th>Result</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pending.length === 0 && (
+      <TableExport filename="Comprehensive Exam Approvals">
+        <Table striped highlightOnHover>
+          <thead>
             <tr>
-              <td colSpan={5}>No attempts pending final approval.</td>
+              <th>Roll No</th>
+              <th>Student</th>
+              <th>Attempt</th>
+              <th>Result</th>
+              <th>Action</th>
             </tr>
-          )}
-          {pending.map((e) => (
-            <tr key={e.id}>
-              <td>{e.student_roll}</td>
-              <td>{e.student_name}</td>
-              <td>{currentAttempt(e)?.attempt_number}</td>
-              <td>
-                <Badge color={ATTEMPT_STATUS_COLOR[currentAttempt(e)?.result]}>
-                  {ATTEMPT_STATUS_LABEL[currentAttempt(e)?.result] ||
-                    currentAttempt(e)?.result}
-                </Badge>
-              </td>
-              <td>
-                <Button size="xs" onClick={() => setSelected(e)}>
-                  Review &amp; Approve
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {pending.length === 0 && (
+              <tr>
+                <td colSpan={5}>No attempts pending final approval.</td>
+              </tr>
+            )}
+            {pending.map((e) => (
+              <tr key={e.id}>
+                <td>{e.student_roll}</td>
+                <td>{e.student_name}</td>
+                <td>{currentAttempt(e)?.attempt_number}</td>
+                <td>
+                  <Badge
+                    color={ATTEMPT_STATUS_COLOR[currentAttempt(e)?.result]}
+                  >
+                    {ATTEMPT_STATUS_LABEL[currentAttempt(e)?.result] ||
+                      currentAttempt(e)?.result}
+                  </Badge>
+                </td>
+                <td>
+                  <Button size="xs" onClick={() => setSelected(e)}>
+                    Review &amp; Approve
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableExport>
 
       {selected && (
         <DeanApproveModal

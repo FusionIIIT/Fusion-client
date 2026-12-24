@@ -83,8 +83,8 @@ export const PENDING_QUEUES = [
     count: adminCount("teachingCredits"),
   },
   {
-    key: "thesisTopics",
-    label: "Thesis topics to review",
+    key: "thesisProposals",
+    label: "Thesis proposals to review",
     to: "/thesis-research/thesis-review",
     // An HOD's Thesis Review page is the HOD queue (next card).
     notRoles: HOD_ROLES,
@@ -92,8 +92,8 @@ export const PENDING_QUEUES = [
     count: (data) => listLength(data?.pending),
   },
   {
-    key: "hodThesisTopics",
-    label: "Thesis topics to review",
+    key: "hodThesisProposals",
+    label: "Thesis proposals to review",
     to: "/thesis-research/thesis-review",
     roles: HOD_ROLES,
     url: hodDashboardRoute,

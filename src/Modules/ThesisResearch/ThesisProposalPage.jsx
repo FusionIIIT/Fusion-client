@@ -22,12 +22,12 @@ import { IconDownload, IconAlertCircle } from "@tabler/icons-react";
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import {
-  studentThesisRoute,
-  studentThesisDownloadRoute,
+  thesisProposalRoute,
+  thesisProposalDownloadRoute,
   facultyListRoute,
 } from "../../routes/academicRoutes";
 
-const TOPIC_COLOR = {
+const PROPOSAL_COLOR = {
   supervisor_pending: "yellow",
   hod_pending: "blue",
   hod_rejected: "orange",
@@ -38,7 +38,7 @@ const TOPIC_COLOR = {
   dean_approved: "green",
   rejected: "red",
 };
-const TOPIC_LABEL = {
+const PROPOSAL_LABEL = {
   supervisor_pending: "Submitted — Pending Supervisor",
   hod_pending: "Supervisor Approved — Pending HOD",
   hod_rejected: "Sent Back by HOD to Supervisor",
@@ -50,7 +50,7 @@ const TOPIC_LABEL = {
   rejected: "Rejected",
 };
 
-export default function StudentThesisPage() {
+export default function ThesisProposalPage() {
   const [thesis, setThesis] = useState(null);
   const [form, setForm] = useState({
     category: "Regular",
@@ -81,7 +81,7 @@ export default function StudentThesisPage() {
 
       try {
         const [tRes, fRes] = await Promise.all([
-          axios.get(studentThesisRoute, { headers }),
+          axios.get(thesisProposalRoute, { headers }),
           axios.get(facultyListRoute, { headers }),
         ]);
         const t = tRes.data;
@@ -146,13 +146,13 @@ export default function StudentThesisPage() {
 
     setSubmitting(true);
     try {
-      await axios.post(studentThesisRoute, form, { headers });
-      const res = await axios.get(studentThesisRoute, { headers });
+      await axios.post(thesisProposalRoute, form, { headers });
+      const res = await axios.get(thesisProposalRoute, { headers });
       setThesis(res.data);
       setPreview(false);
       showNotification({
         title: "Success",
-        message: "Thesis topic submitted.",
+        message: "Thesis proposal submitted.",
         color: "green",
       });
     } catch (e) {
@@ -178,7 +178,7 @@ export default function StudentThesisPage() {
     }
 
     try {
-      const res = await axios.get(studentThesisDownloadRoute, {
+      const res = await axios.get(thesisProposalDownloadRoute, {
         headers: { Authorization: `Token ${token}` },
         responseType: "blob",
       });
@@ -188,7 +188,7 @@ export default function StudentThesisPage() {
       );
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", "thesis_topic.pdf");
+      link.setAttribute("download", "thesis_proposal.pdf");
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -204,13 +204,8 @@ export default function StudentThesisPage() {
 
   return (
     <Card shadow="sm" p="lg" radius="md" withBorder>
-      <Text
-        size="lg"
-        fw={700}
-        mb="md"
-        style={{ textAlign: "center", color: "#3B82F6" }}
-      >
-        Thesis Topic Proposal and Supervisor Registration
+      <Text c="dimmed" mb="md">
+        Propose your thesis topic and choose your supervisor for approval.
       </Text>
 
       {thesis && (
@@ -225,8 +220,8 @@ export default function StudentThesisPage() {
             <Text size="sm" c="dimmed">
               Current Status
             </Text>
-            <Badge color={TOPIC_COLOR[status] || "gray"} variant="filled">
-              {TOPIC_LABEL[status] ||
+            <Badge color={PROPOSAL_COLOR[status] || "gray"} variant="filled">
+              {PROPOSAL_LABEL[status] ||
                 (status ? status.replace(/_/g, " ") : "Not Submitted")}
             </Badge>
           </Group>
@@ -379,7 +374,7 @@ export default function StudentThesisPage() {
       <Modal
         opened={preview}
         onClose={() => setPreview(false)}
-        title="Review Thesis Topic Proposal"
+        title="Review Thesis Proposal"
         size="lg"
       >
         <Stack gap="md">

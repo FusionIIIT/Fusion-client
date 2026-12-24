@@ -40,8 +40,9 @@ export default function SupervisorLoad() {
   return (
     <Card shadow="sm" p="lg" radius="md" withBorder>
       <Text size="sm" c="dimmed" mb="md">
-        Counts scholars whose topic the Dean has approved, until their defence.
-        Shared means there is also a co-supervisor, from here or outside.
+        Counts scholars whose proposal the Dean has approved, until their
+        defence. Shared means there is also a co-supervisor, from here or
+        outside.
       </Text>
       {data.unrecorded > 0 && (
         <Alert color="orange" mb="md">

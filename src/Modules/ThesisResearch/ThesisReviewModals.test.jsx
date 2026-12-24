@@ -9,7 +9,7 @@ import { theme } from "../../ui/theme/theme";
 
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
-const topic = (status, extra = {}) => ({
+const proposal = (status, extra = {}) => ({
   id: 7,
   student_roll: "25MCS001",
   student_name: "Test Student",
@@ -53,10 +53,10 @@ afterEach(() => {
 });
 
 describe("HODReviewModal", () => {
-  it("lets the HOD act on a topic the Dean sent back, showing the Dean's remarks", async () => {
+  it("lets the HOD act on a proposal the Dean sent back, showing the Dean's remarks", async () => {
     const refresh = open(
       HODReviewModal,
-      topic("dean_rejected", { dean_remarks: "Narrow the scope." }),
+      proposal("dean_rejected", { dean_remarks: "Narrow the scope." }),
     );
 
     expect(await screen.findByText("Narrow the scope.")).toBeInTheDocument();
@@ -78,8 +78,8 @@ describe("HODReviewModal", () => {
     );
   });
 
-  it("says a topic came back from the Dean even without remarks", async () => {
-    open(HODReviewModal, topic("dean_rejected"));
+  it("says a proposal came back from the Dean even without remarks", async () => {
+    open(HODReviewModal, proposal("dean_rejected"));
 
     expect(
       await screen.findByText("Sent back by Dean Academic."),
@@ -87,8 +87,8 @@ describe("HODReviewModal", () => {
     expect(screen.getByText("No remarks were given.")).toBeInTheDocument();
   });
 
-  it("still acts on a topic the supervisor forwarded", async () => {
-    open(HODReviewModal, topic("hod_pending"));
+  it("still acts on a proposal the supervisor forwarded", async () => {
+    open(HODReviewModal, proposal("hod_pending"));
 
     expect(
       await screen.findByRole("button", { name: "Approve" }),
@@ -99,9 +99,9 @@ describe("HODReviewModal", () => {
   });
 
   it.each(["hod_rejected", "hod_approved", "dean_approved"])(
-    "shows no actions once the topic is %s",
+    "shows no actions once the proposal is %s",
     async (status) => {
-      open(HODReviewModal, topic(status));
+      open(HODReviewModal, proposal(status));
 
       expect(await screen.findByText("Graph learning")).toBeInTheDocument();
       expect(
@@ -115,8 +115,8 @@ describe("HODReviewModal", () => {
 });
 
 describe("DeanReviewModal", () => {
-  it("gives the Dean a remarks box when sending an HOD-approved topic back", async () => {
-    const refresh = open(DeanReviewModal, topic("hod_approved"));
+  it("gives the Dean a remarks box when sending an HOD-approved proposal back", async () => {
+    const refresh = open(DeanReviewModal, proposal("hod_approved"));
 
     fireEvent.change(
       await screen.findByLabelText("Remarks (if sending back to HOD)"),
@@ -132,8 +132,8 @@ describe("DeanReviewModal", () => {
     );
   });
 
-  it("shows no actions on a topic it already sent back", async () => {
-    open(DeanReviewModal, topic("dean_rejected", { dean_remarks: "x" }));
+  it("shows no actions on a proposal it already sent back", async () => {
+    open(DeanReviewModal, proposal("dean_rejected", { dean_remarks: "x" }));
 
     expect(await screen.findByText("Graph learning")).toBeInTheDocument();
     expect(

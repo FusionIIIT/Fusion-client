@@ -16,6 +16,7 @@ import axios from "axios";
 
 import { rpcSeminarListRoute } from "../../routes/academicRoutes";
 import RPCReviewModal from "./RPCReviewModal";
+import TableExport from "../../components/TableExport";
 
 export default function RPCDashboardPage() {
   const [pending, setPending] = useState([]);
@@ -145,33 +146,37 @@ export default function RPCDashboardPage() {
         </Tabs.List>
 
         <Tabs.Panel value="pending" pt="xs">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Semester</th>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Thesis</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{renderRows(pending, true)}</tbody>
-          </Table>
+          <TableExport filename="Seminar Reviews Pending">
+            <Table striped highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Semester</th>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Thesis</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{renderRows(pending, true)}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="approved" pt="xs">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Semester</th>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Thesis</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{renderRows(approved, false)}</tbody>
-          </Table>
+          <TableExport filename="Seminar Reviews Approved">
+            <Table striped highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Semester</th>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Thesis</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{renderRows(approved, false)}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

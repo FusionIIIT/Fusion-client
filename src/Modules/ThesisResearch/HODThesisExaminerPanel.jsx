@@ -38,6 +38,7 @@ import {
   hodThesisExaminerPanelDashboardRoute,
   hodSubmitThesisExaminerPanelRoute,
 } from "../../routes/academicRoutes";
+import TableExport from "../../components/TableExport";
 
 function authHeaders() {
   return { Authorization: `Token ${localStorage.getItem("authToken")}` };
@@ -244,68 +245,70 @@ export default function HODThesisExaminerPanel() {
           right now.
         </Text>
       ) : (
-        <Table highlightOnHover withTableBorder>
-          <thead>
-            <tr>
-              <th>Discipline / Year</th>
-              <th>Specializations</th>
-              <th>Supervisor-Forwarded</th>
-              <th>Panel Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => {
-              const toNominate = nominableBatches(g);
-              const anyPending = g.batches.some(
-                (b) => !b.ready_for_panel && !b.panel_id,
-              );
-              return (
-                <tr key={`${g.discipline_id}-${g.year}`}>
-                  <td>{g.group_name}</td>
-                  <td>{g.batches.map((b) => b.batch_name).join(", ")}</td>
-                  <td>
-                    {g.batches.reduce((s, b) => s + b.forwarded, 0)} /{" "}
-                    {g.batches.reduce((s, b) => s + b.total, 0)}
-                  </td>
-                  <td>
-                    <Stack gap={4}>
-                      {g.batches.map((b) => (
-                        <Group key={b.batch_id} gap="xs" wrap="nowrap">
-                          <Text size="xs" c="dimmed">
-                            {b.batch_name}:
-                          </Text>
-                          {b.panel_status ? (
-                            <Badge size="xs" color="blue" variant="light">
-                              {PANEL_STATUS_LABEL[b.panel_status] ||
-                                b.panel_status}
-                            </Badge>
-                          ) : (
+        <TableExport filename="PG Examiner Panels">
+          <Table highlightOnHover withTableBorder>
+            <thead>
+              <tr>
+                <th>Discipline / Year</th>
+                <th>Specializations</th>
+                <th>Supervisor-Forwarded</th>
+                <th>Panel Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => {
+                const toNominate = nominableBatches(g);
+                const anyPending = g.batches.some(
+                  (b) => !b.ready_for_panel && !b.panel_id,
+                );
+                return (
+                  <tr key={`${g.discipline_id}-${g.year}`}>
+                    <td>{g.group_name}</td>
+                    <td>{g.batches.map((b) => b.batch_name).join(", ")}</td>
+                    <td>
+                      {g.batches.reduce((s, b) => s + b.forwarded, 0)} /{" "}
+                      {g.batches.reduce((s, b) => s + b.total, 0)}
+                    </td>
+                    <td>
+                      <Stack gap={4}>
+                        {g.batches.map((b) => (
+                          <Group key={b.batch_id} gap="xs" wrap="nowrap">
                             <Text size="xs" c="dimmed">
-                              Not started
+                              {b.batch_name}:
                             </Text>
-                          )}
-                        </Group>
-                      ))}
-                    </Stack>
-                  </td>
-                  <td>
-                    {toNominate.length > 0 && (
-                      <Button size="xs" onClick={() => openModal(g)}>
-                        Nominate Examiners ({toNominate.length})
-                      </Button>
-                    )}
-                    {toNominate.length === 0 && anyPending && (
-                      <Text size="xs" c="dimmed">
-                        Waiting for all students
-                      </Text>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
+                            {b.panel_status ? (
+                              <Badge size="xs" color="blue" variant="light">
+                                {PANEL_STATUS_LABEL[b.panel_status] ||
+                                  b.panel_status}
+                              </Badge>
+                            ) : (
+                              <Text size="xs" c="dimmed">
+                                Not started
+                              </Text>
+                            )}
+                          </Group>
+                        ))}
+                      </Stack>
+                    </td>
+                    <td>
+                      {toNominate.length > 0 && (
+                        <Button size="xs" onClick={() => openModal(g)}>
+                          Nominate Examiners ({toNominate.length})
+                        </Button>
+                      )}
+                      {toNominate.length === 0 && anyPending && (
+                        <Text size="xs" c="dimmed">
+                          Waiting for all students
+                        </Text>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </TableExport>
       )}
 
       <Modal

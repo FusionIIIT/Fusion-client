@@ -5,6 +5,7 @@ import axios from "axios";
 import { deanNomineeOpenSeminarDashboardRoute } from "../../../routes/academicRoutes";
 import { authHeaders } from "./openSeminarShared";
 import DeanNomineeReportModal from "./DeanNomineeReportModal";
+import TableExport from "../../../components/TableExport";
 
 export default function DeanNomineeDashboard() {
   const [pending, setPending] = useState([]);
@@ -47,37 +48,39 @@ export default function DeanNomineeDashboard() {
 
   return (
     <Card shadow="sm" p="lg" radius="md" withBorder>
-      <Table striped highlightOnHover>
-        <thead>
-          <tr>
-            <th>Roll No</th>
-            <th>Student</th>
-            <th>Thesis Title</th>
-            <th>Supervisor</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pending.length === 0 && (
+      <TableExport filename="Dean Nominee Reports">
+        <Table striped highlightOnHover>
+          <thead>
             <tr>
-              <td colSpan={5}>No pending Dean Nominee reports.</td>
+              <th>Roll No</th>
+              <th>Student</th>
+              <th>Thesis Title</th>
+              <th>Supervisor</th>
+              <th>Action</th>
             </tr>
-          )}
-          {pending.map((s) => (
-            <tr key={s.id}>
-              <td>{s.student_roll}</td>
-              <td>{s.student_name}</td>
-              <td>{s.possible_thesis_title || "—"}</td>
-              <td>{s.supervisor?.name}</td>
-              <td>
-                <Button size="xs" onClick={() => setSelected(s)}>
-                  Submit Report
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {pending.length === 0 && (
+              <tr>
+                <td colSpan={5}>No pending Dean Nominee reports.</td>
+              </tr>
+            )}
+            {pending.map((s) => (
+              <tr key={s.id}>
+                <td>{s.student_roll}</td>
+                <td>{s.student_name}</td>
+                <td>{s.possible_thesis_title || "—"}</td>
+                <td>{s.supervisor?.name}</td>
+                <td>
+                  <Button size="xs" onClick={() => setSelected(s)}>
+                    Submit Report
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableExport>
 
       {selected && (
         <DeanNomineeReportModal

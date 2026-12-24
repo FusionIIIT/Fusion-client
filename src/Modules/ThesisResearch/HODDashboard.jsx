@@ -1,17 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import {
-  Card,
-  Title,
-  Tabs,
-  Center,
-  Loader,
-  Button,
-  Alert,
-} from "@mantine/core";
+import React, { useState, useEffect, useCallback } from "react";
+import { Card, Title, Center, Loader, Button, Alert } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import { IconAlertCircle } from "@tabler/icons-react";
 import axios from "axios";
-import FusionTable from "../../components/FusionTable";
+import ThesisReviewTabs from "./ThesisReviewTabs";
 import HODReviewModal from "./HODReviewModal";
 import { hodDashboardRoute } from "../../routes/academicRoutes";
 
@@ -20,7 +12,6 @@ export default function HODDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sel, setSel] = useState(null);
-  const [activeTab, setActiveTab] = useState("pending");
 
   const fetchData = useCallback(async () => {
     const token = localStorage.getItem("authToken");
@@ -75,34 +66,6 @@ export default function HODDashboard() {
     fetchData();
   }, [fetchData]);
 
-  const cols = useMemo(
-    () => ["Roll No", "Student", "Programme", "Theme", "Action"],
-    [],
-  );
-
-  const makeRows = useCallback(
-    (list) =>
-      list.map((t) => ({
-        "Roll No": t.student_roll || "N/A",
-        Student: t.student_name || "N/A",
-        Programme:
-          t.programme_category === "PHD"
-            ? "PhD"
-            : t.programme_category || "N/A",
-        Theme: t.research_theme ? `${t.research_theme.slice(0, 30)}...` : "N/A",
-        Action: (
-          <Button
-            size="xs"
-            onClick={() => setSel(t)}
-            aria-label={`Review thesis for ${t.student_name}`}
-          >
-            Review
-          </Button>
-        ),
-      })),
-    [],
-  );
-
   const handleRefresh = useCallback(() => {
     setSel(null);
     fetchData();
@@ -139,23 +102,14 @@ export default function HODDashboard() {
         HOD Dashboard
       </Title>
 
-      <Tabs value={activeTab} onChange={setActiveTab}>
-        <Tabs.List>
-          <Tabs.Tab value="pending">{`Pending (${data.pending.length})`}</Tabs.Tab>
-          <Tabs.Tab value="approved">{`Approved (${data.approved.length})`}</Tabs.Tab>
-          <Tabs.Tab value="rejected">{`Rejected (${data.rejected.length})`}</Tabs.Tab>
-        </Tabs.List>
-
-        <Tabs.Panel value="pending" pt="xs">
-          <FusionTable columnNames={cols} elements={makeRows(data.pending)} />
-        </Tabs.Panel>
-        <Tabs.Panel value="approved" pt="xs">
-          <FusionTable columnNames={cols} elements={makeRows(data.approved)} />
-        </Tabs.Panel>
-        <Tabs.Panel value="rejected" pt="xs">
-          <FusionTable columnNames={cols} elements={makeRows(data.rejected)} />
-        </Tabs.Panel>
-      </Tabs>
+      <ThesisReviewTabs
+        pending={data.pending}
+        reviewed={[
+          { value: "approved", label: "Approved", proposals: data.approved },
+          { value: "rejected", label: "Rejected", proposals: data.rejected },
+        ]}
+        onOpen={setSel}
+      />
 
       {sel && (
         <HODReviewModal

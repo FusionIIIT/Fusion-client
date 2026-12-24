@@ -18,6 +18,7 @@ import {
 import { authHeaders, currentAttempt } from "./openSeminarShared";
 import HODDpgcApproveOpenSeminarModal from "./HODDpgcApproveOpenSeminarModal";
 import HODReviewOpenSeminarModal from "./HODReviewOpenSeminarModal";
+import TableExport from "../../../components/TableExport";
 
 export default function HODOpenSeminarDashboard() {
   const [earlyPending, setEarlyPending] = useState([]);
@@ -99,111 +100,119 @@ export default function HODOpenSeminarDashboard() {
         </Tabs.List>
 
         <Tabs.Panel value="early" pt="md">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Thesis Title</th>
-                <th>Supervisor</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {earlyPending.length === 0 && (
+          <TableExport filename="Open Seminar DPGC Reviews">
+            <Table striped highlightOnHover>
+              <thead>
                 <tr>
-                  <td colSpan={5}>No seminars pending early review.</td>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Thesis Title</th>
+                  <th>Supervisor</th>
+                  <th>Action</th>
                 </tr>
-              )}
-              {earlyPending.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.student_roll}</td>
-                  <td>{s.student_name}</td>
-                  <td>{s.possible_thesis_title || "—"}</td>
-                  <td>{s.supervisor?.name}</td>
-                  <td>
-                    <Button size="xs" onClick={() => setEarlySel(s)}>
-                      Forward
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {earlyPending.length === 0 && (
+                  <tr>
+                    <td colSpan={5}>No seminars pending early review.</td>
+                  </tr>
+                )}
+                {earlyPending.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.student_roll}</td>
+                    <td>{s.student_name}</td>
+                    <td>{s.possible_thesis_title || "—"}</td>
+                    <td>{s.supervisor?.name}</td>
+                    <td>
+                      <Button size="xs" onClick={() => setEarlySel(s)}>
+                        Forward
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="postRpc" pt="md">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Attempt</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {postRpcPending.length === 0 && (
+          <TableExport filename="Open Seminar Post RPC Reviews">
+            <Table striped highlightOnHover>
+              <thead>
                 <tr>
-                  <td colSpan={4}>No attempts pending post-RPC review.</td>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Attempt</th>
+                  <th>Action</th>
                 </tr>
-              )}
-              {postRpcPending.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.student_roll}</td>
-                  <td>{s.student_name}</td>
-                  <td>{currentAttempt(s)?.attempt_number}</td>
-                  <td>
-                    <Button size="xs" onClick={() => setPostRpcSel(s)}>
-                      Forward
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {postRpcPending.length === 0 && (
+                  <tr>
+                    <td colSpan={4}>No attempts pending post-RPC review.</td>
+                  </tr>
+                )}
+                {postRpcPending.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.student_roll}</td>
+                    <td>{s.student_name}</td>
+                    <td>{currentAttempt(s)?.attempt_number}</td>
+                    <td>
+                      <Button size="xs" onClick={() => setPostRpcSel(s)}>
+                        Forward
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="history" pt="md">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Stage</th>
-                <th>Decision</th>
-                <th>Remarks</th>
-                <th>Decided By</th>
-                <th>Decided At</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.length === 0 && (
+          <TableExport filename="Open Seminar History">
+            <Table striped highlightOnHover>
+              <thead>
                 <tr>
-                  <td colSpan={7}>No decisions recorded yet.</td>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Stage</th>
+                  <th>Decision</th>
+                  <th>Remarks</th>
+                  <th>Decided By</th>
+                  <th>Decided At</th>
                 </tr>
-              )}
-              {history.map((s) => (
-                <tr key={`${s.stage}-${s.id}`}>
-                  <td>{s.student_roll}</td>
-                  <td>{s.student_name}</td>
-                  <td>{s.stage}</td>
-                  <td>
-                    <Badge color={s.decision === "Approved" ? "green" : "red"}>
-                      {s.decision}
-                    </Badge>
-                  </td>
-                  <td>{s.remarks || "—"}</td>
-                  <td>{s.decided_by || "—"}</td>
-                  <td>
-                    {s.decided_at
-                      ? new Date(s.decided_at).toLocaleString()
-                      : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {history.length === 0 && (
+                  <tr>
+                    <td colSpan={7}>No decisions recorded yet.</td>
+                  </tr>
+                )}
+                {history.map((s) => (
+                  <tr key={`${s.stage}-${s.id}`}>
+                    <td>{s.student_roll}</td>
+                    <td>{s.student_name}</td>
+                    <td>{s.stage}</td>
+                    <td>
+                      <Badge
+                        color={s.decision === "Approved" ? "green" : "red"}
+                      >
+                        {s.decision}
+                      </Badge>
+                    </td>
+                    <td>{s.remarks || "—"}</td>
+                    <td>{s.decided_by || "—"}</td>
+                    <td>
+                      {s.decided_at
+                        ? new Date(s.decided_at).toLocaleString()
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

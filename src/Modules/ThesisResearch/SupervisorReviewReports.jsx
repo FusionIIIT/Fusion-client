@@ -23,6 +23,8 @@ import {
   supervisorReportsDecisionRoute,
   supervisorFinalizeRevisionRoute,
 } from "../../routes/academicRoutes";
+import ExportButtons from "../../components/ExportButtons";
+import { formatStamp } from "../../lib/datetime";
 
 const RECOMMENDATION_LABEL = {
   accept: "Accept as-is",
@@ -42,6 +44,51 @@ const CATEGORY_COLOR = {
   indian: "grape",
   foreign: "cyan",
 };
+
+const yesNo = (value) => {
+  if (value === null || value === undefined) return "";
+  return value ? "Yes" : "No";
+};
+
+// What the download has: one row per examiner's report.
+const REPORT_COLUMNS = [
+  ["Roll No", (r, sub) => sub.student_roll],
+  ["Student", (r, sub) => sub.student_name],
+  ["Thesis", (r, sub) => sub.title],
+  ["Status", (r, sub) => sub.status_label],
+  [
+    "Examiner type",
+    (r) => (r.examiner_type === "indian" ? "Indian" : "Foreign"),
+  ],
+  ["Examiner", (r) => r.examiner_name],
+  [
+    "Recommendation",
+    (r) => RECOMMENDATION_LABEL[r.recommendation] || r.recommendation,
+  ],
+  ["Originality & presentation", (r) => r.originality_presentation],
+  ["Comparable to other universities", (r) => yesNo(r.quality_comparable)],
+  ["New ideas with original thought", (r) => yesNo(r.new_ideas_original)],
+  ["Corrections needed", (r) => r.correction_severity],
+  ["Technical content", (r) => r.technical_content],
+  ["Highlights / strong-weak points", (r) => r.highlights],
+  ["Suggestions", (r) => r.suggestions],
+  ["Defense questions", (r) => r.defense_questions],
+  [
+    "Submitted on",
+    (r) => (r.submitted_at ? formatStamp(r.submitted_at).day : ""),
+  ],
+];
+
+const reportTable = (submissions) => ({
+  columns: REPORT_COLUMNS.map(([label]) => ({ key: label, label })),
+  rows: submissions.flatMap((sub) =>
+    sub.reviews.map((review) =>
+      Object.fromEntries(
+        REPORT_COLUMNS.map(([label, value]) => [label, value(review, sub)]),
+      ),
+    ),
+  ),
+});
 
 export function ReviewCard({ review }) {
   return (
@@ -299,6 +346,10 @@ export default function SupervisorReviewReports() {
 
   return (
     <Stack gap="md">
+      <ExportButtons
+        filename="Examiner Reports"
+        getTable={() => reportTable(submissions)}
+      />
       {submissions.map((sub) => (
         <Card key={sub.id} shadow="sm" p="lg" radius="md" withBorder>
           <Group justify="space-between" mb={4}>

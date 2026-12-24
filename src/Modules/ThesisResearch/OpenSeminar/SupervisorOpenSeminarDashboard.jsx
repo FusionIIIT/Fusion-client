@@ -26,6 +26,7 @@ import {
 } from "./openSeminarShared";
 import SupervisorProposeOpenSeminarModal from "./SupervisorProposeOpenSeminarModal";
 import SupervisorOpenSeminarModal from "./SupervisorOpenSeminarModal";
+import TableExport from "../../../components/TableExport";
 
 // Being a student's Supervisor already makes you one of their RPC members
 // (the supervisor is auto-added to CommitteeMember) -- so this is two tabs,
@@ -161,161 +162,168 @@ export default function SupervisorOpenSeminarDashboard() {
         </Tabs.List>
 
         <Tabs.Panel value="supervisor" pt="md">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Thesis Title</th>
-                <th>Status</th>
-                <th>Attempt</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {supervisorRows.length === 0 && (
+          <TableExport filename="Open Seminar My Students">
+            <Table striped highlightOnHover>
+              <thead>
                 <tr>
-                  <td colSpan={6}>You have no thesis students yet.</td>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Thesis Title</th>
+                  <th>Status</th>
+                  <th>Attempt</th>
+                  <th>Action</th>
                 </tr>
-              )}
-              {supervisorRows.map(({ thesis, seminar, rpcEntry }) => (
-                <tr key={thesis.id}>
-                  <td>{thesis.student_roll}</td>
-                  <td>{thesis.student_name}</td>
-                  <td>
-                    {seminar?.possible_thesis_title ||
-                      thesis.research_theme ||
-                      "—"}
-                  </td>
-                  <td>
-                    {seminar ? (
-                      <Badge color={SEMINAR_STATUS_COLOR[seminar.status]}>
-                        {SEMINAR_STATUS_LABEL[seminar.status] || seminar.status}
-                      </Badge>
-                    ) : (
-                      <Badge color="gray">Not Proposed</Badge>
-                    )}
-                  </td>
-                  <td>{seminar ? seminar.current_attempt_number : "—"}</td>
-                  <td>
-                    {seminar ? (
-                      rpcEntry && isAttemptReadyToForward(rpcEntry) ? (
-                        <Button
-                          size="xs"
-                          color="green"
-                          loading={forwardingId === rpcEntry.id}
-                          onClick={() => handleForward(rpcEntry.id)}
-                        >
-                          Forward
-                        </Button>
-                      ) : (
-                        <Button
-                          size="xs"
-                          variant={
-                            rpcEntry?.my_consent_given ? "outline" : "filled"
-                          }
-                          onClick={() =>
-                            setManaging({
-                              seminarId: seminar.id,
-                              viewerIsSupervisor: true,
-                            })
-                          }
-                        >
-                          {rpcEntry
-                            ? rpcEntry.my_consent_given
-                              ? "Consented"
-                              : "Consent"
-                            : "Manage"}
-                        </Button>
-                      )
-                    ) : (
-                      <Button
-                        size="xs"
-                        onClick={() => setProposingThesis(thesis)}
-                      >
-                        Propose Open Seminar
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="rpc" pt="md">
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student</th>
-                <th>Status</th>
-                <th>Attempt</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rpcOnlyAttempts.length === 0 && (
-                <tr>
-                  <td colSpan={5}>
-                    You are not on any Open Seminar committee yet.
-                  </td>
-                </tr>
-              )}
-              {rpcOnlyAttempts.map((a) => {
-                const ready = isAttemptReadyToForward(a);
-                return (
-                  <tr key={a.id}>
-                    <td>{a.student_roll}</td>
-                    <td>{a.student_name}</td>
+              </thead>
+              <tbody>
+                {supervisorRows.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>You have no thesis students yet.</td>
+                  </tr>
+                )}
+                {supervisorRows.map(({ thesis, seminar, rpcEntry }) => (
+                  <tr key={thesis.id}>
+                    <td>{thesis.student_roll}</td>
+                    <td>{thesis.student_name}</td>
                     <td>
-                      <Badge
-                        color={ready ? "blue" : ATTEMPT_STATUS_COLOR[a.status]}
-                      >
-                        {ready
-                          ? "In Progress"
-                          : ATTEMPT_STATUS_LABEL[a.status] || a.status}
-                      </Badge>
+                      {seminar?.possible_thesis_title ||
+                        thesis.research_theme ||
+                        "—"}
                     </td>
-                    <td>{a.attempt_number}</td>
                     <td>
-                      {ready ? (
-                        <Button
-                          size="xs"
-                          color="green"
-                          loading={forwardingId === a.id}
-                          onClick={() => handleForward(a.id)}
-                        >
-                          Forward
-                        </Button>
+                      {seminar ? (
+                        <Badge color={SEMINAR_STATUS_COLOR[seminar.status]}>
+                          {SEMINAR_STATUS_LABEL[seminar.status] ||
+                            seminar.status}
+                        </Badge>
+                      ) : (
+                        <Badge color="gray">Not Proposed</Badge>
+                      )}
+                    </td>
+                    <td>{seminar ? seminar.current_attempt_number : "—"}</td>
+                    <td>
+                      {seminar ? (
+                        rpcEntry && isAttemptReadyToForward(rpcEntry) ? (
+                          <Button
+                            size="xs"
+                            color="green"
+                            loading={forwardingId === rpcEntry.id}
+                            onClick={() => handleForward(rpcEntry.id)}
+                          >
+                            Forward
+                          </Button>
+                        ) : (
+                          <Button
+                            size="xs"
+                            variant={
+                              rpcEntry?.my_consent_given ? "outline" : "filled"
+                            }
+                            onClick={() =>
+                              setManaging({
+                                seminarId: seminar.id,
+                                viewerIsSupervisor: true,
+                              })
+                            }
+                          >
+                            {rpcEntry
+                              ? rpcEntry.my_consent_given
+                                ? "Consented"
+                                : "Consent"
+                              : "Manage"}
+                          </Button>
+                        )
                       ) : (
                         <Button
                           size="xs"
-                          variant={
-                            a.status === "rpc_pending" && a.my_consent_given
-                              ? "outline"
-                              : "filled"
-                          }
-                          onClick={() =>
-                            setManaging({
-                              seminarId: a.seminar_id,
-                              viewerIsSupervisor: false,
-                            })
-                          }
+                          onClick={() => setProposingThesis(thesis)}
                         >
-                          {a.status !== "rpc_pending"
-                            ? "View"
-                            : a.my_consent_given
-                              ? "Consented"
-                              : "Consent"}
+                          Propose Open Seminar
                         </Button>
                       )}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+                ))}
+              </tbody>
+            </Table>
+          </TableExport>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="rpc" pt="md">
+          <TableExport filename="Open Seminar RPC Member">
+            <Table striped highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student</th>
+                  <th>Status</th>
+                  <th>Attempt</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rpcOnlyAttempts.length === 0 && (
+                  <tr>
+                    <td colSpan={5}>
+                      You are not on any Open Seminar committee yet.
+                    </td>
+                  </tr>
+                )}
+                {rpcOnlyAttempts.map((a) => {
+                  const ready = isAttemptReadyToForward(a);
+                  return (
+                    <tr key={a.id}>
+                      <td>{a.student_roll}</td>
+                      <td>{a.student_name}</td>
+                      <td>
+                        <Badge
+                          color={
+                            ready ? "blue" : ATTEMPT_STATUS_COLOR[a.status]
+                          }
+                        >
+                          {ready
+                            ? "In Progress"
+                            : ATTEMPT_STATUS_LABEL[a.status] || a.status}
+                        </Badge>
+                      </td>
+                      <td>{a.attempt_number}</td>
+                      <td>
+                        {ready ? (
+                          <Button
+                            size="xs"
+                            color="green"
+                            loading={forwardingId === a.id}
+                            onClick={() => handleForward(a.id)}
+                          >
+                            Forward
+                          </Button>
+                        ) : (
+                          <Button
+                            size="xs"
+                            variant={
+                              a.status === "rpc_pending" && a.my_consent_given
+                                ? "outline"
+                                : "filled"
+                            }
+                            onClick={() =>
+                              setManaging({
+                                seminarId: a.seminar_id,
+                                viewerIsSupervisor: false,
+                              })
+                            }
+                          >
+                            {a.status !== "rpc_pending"
+                              ? "View"
+                              : a.my_consent_given
+                                ? "Consented"
+                                : "Consent"}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

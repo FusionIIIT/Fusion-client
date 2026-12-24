@@ -64,7 +64,7 @@ export default function HODReviewModal({ thesis, onClose, refresh }) {
 
   if (!form) return null;
 
-  // The HOD acts on a topic forwarded by the supervisor, and again on one the
+  // The HOD acts on a proposal forwarded by the supervisor, and again on one the
   // Dean sent back.
   const canAct = ["hod_pending", "dean_rejected"].includes(form.status);
 

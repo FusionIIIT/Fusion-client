@@ -42,20 +42,20 @@ describe("queuesFor", () => {
   });
 });
 
-describe("thesis topics card follows the role", () => {
+describe("thesis proposals card follows the role", () => {
   const REVIEW = "/thesis-research/thesis-review";
 
-  it("counts the HOD review page's pending topics for an HOD", () => {
+  it("counts the HOD review page's pending proposals for an HOD", () => {
     const keys = queuesFor([REVIEW], "HOD (CSE)").map((q) => q.key);
-    expect(keys).toEqual(["hodThesisTopics"]);
+    expect(keys).toEqual(["hodThesisProposals"]);
     expect(
-      queue("hodThesisTopics").count({ pending: [1, 2], approved: [3] }),
+      queue("hodThesisProposals").count({ pending: [1, 2], approved: [3] }),
     ).toBe(2);
   });
 
-  it("counts the supervisor's own topics for faculty", () => {
+  it("counts the supervisor's own proposals for faculty", () => {
     const keys = queuesFor([REVIEW], "Assistant Professor").map((q) => q.key);
-    expect(keys).toEqual(["thesisTopics"]);
+    expect(keys).toEqual(["thesisProposals"]);
   });
 });
 
@@ -128,7 +128,7 @@ describe("counting a queue", () => {
 
   it("reads the wrapper key the faculty and dean endpoints use", () => {
     expect(
-      queue("thesisTopics").count({ pending: [1], forwarded: [1, 2] }),
+      queue("thesisProposals").count({ pending: [1], forwarded: [1, 2] }),
     ).toBe(1);
     expect(queue("stipends").count({ stipends: [1, 2, 3, 4] })).toBe(4);
   });

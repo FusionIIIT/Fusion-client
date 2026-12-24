@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import PropTypes from "prop-types";
 
+import ExportButtons from "../../components/ExportButtons";
 import { PageTabs } from "../../ui/components/PageTabs";
 import { scholarDetailsRoute } from "../../routes/academicRoutes";
 import { formatStamp } from "../../lib/datetime";
@@ -96,18 +97,47 @@ const COURSES = [
   ["Grade", (c) => c.grade],
 ];
 
+const cells = (columns, row) =>
+  Object.fromEntries(columns.map(([heading, cell]) => [heading, cell(row)]));
+
+const toTable = (headings, rows) => ({
+  columns: headings.map((label) => ({ key: label, label })),
+  rows,
+});
+
+// One line per registration and milestone.
+const thesisTable = ({ registrations, milestones, results }) => {
+  const shown = results ? [...REGISTRATIONS, THESIS_GRADE] : REGISTRATIONS;
+  return toTable(
+    ["Record", ...shown.map(([heading]) => heading), "Date"],
+    [
+      ...registrations.map((r) => ({
+        Record: "Thesis registration",
+        ...cells(shown, r),
+      })),
+      ...milestones.map((r) => ({ Record: r.name, ...cells(MILESTONES, r) })),
+    ],
+  );
+};
+
 function ThesisRecord({ data }) {
-  const { scholar, topic, registrations, milestones, results } = data;
+  const { scholar, proposal, registrations, milestones, results } = data;
   const external = [
-    topic?.external_name,
-    topic?.external_discipline,
-    topic?.external_institution,
+    proposal?.external_name,
+    proposal?.external_discipline,
+    proposal?.external_institution,
   ]
     .filter(Boolean)
     .join(", ");
 
   return (
     <Stack gap="lg">
+      {registrations.length + milestones.length > 0 && (
+        <ExportButtons
+          filename={`${scholar.roll_no} Thesis Record`}
+          getTable={() => thesisTable(data)}
+        />
+      )}
       <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
         <Field label="Programme">{scholar.programme}</Field>
         <Field label="Discipline">{scholar.discipline}</Field>
@@ -120,23 +150,23 @@ function ThesisRecord({ data }) {
       </SimpleGrid>
 
       <Stack gap="xs">
-        <Title order={5}>Thesis topic</Title>
-        {topic ? (
+        <Title order={5}>Thesis proposal</Title>
+        {proposal ? (
           <>
             <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
-              <Field label="Category">{topic.category}</Field>
-              <Field label="Broad area">{topic.broad_area}</Field>
+              <Field label="Category">{proposal.category}</Field>
+              <Field label="Broad area">{proposal.broad_area}</Field>
               <Field label="Submitted on">
-                {formatStamp(topic.submitted_on).day}
+                {formatStamp(proposal.submitted_on).day}
               </Field>
-              <Field label="Approval">{scholar.topic_status}</Field>
+              <Field label="Approval">{scholar.proposal_status}</Field>
             </SimpleGrid>
-            <Field label="Research theme">{topic.research_theme}</Field>
-            <Field label="RPC committee">{topic.committee.join(", ")}</Field>
+            <Field label="Research theme">{proposal.research_theme}</Field>
+            <Field label="RPC committee">{proposal.committee.join(", ")}</Field>
           </>
         ) : (
           <Text size="sm" c="dimmed">
-            The student has not filled in Supervisor Registration yet.
+            The student has not filled in the Thesis Proposal yet.
           </Text>
         )}
       </Stack>
@@ -172,7 +202,30 @@ function ThesisRecord({ data }) {
 
 const point = (value) => Number(value).toFixed(1);
 
-function Results({ results }) {
+// One line per course of every announced semester.
+const gradesTable = (results) =>
+  toTable(
+    [
+      "Semester",
+      "Academic year",
+      ...COURSES.map(([heading]) => heading),
+      "SPI",
+      "CPI",
+    ],
+    results
+      .filter((term) => term.announced)
+      .flatMap((term) =>
+        term.courses.map((course) => ({
+          Semester: term.label,
+          "Academic year": term.academic_year,
+          ...cells(COURSES, course),
+          SPI: Number(point(term.spi)),
+          CPI: Number(point(term.cpi)),
+        })),
+      ),
+  );
+
+function Results({ results, rollNo }) {
   if (!results.length) {
     return (
       <Text size="sm" c="dimmed">
@@ -182,6 +235,12 @@ function Results({ results }) {
   }
   return (
     <Stack gap="md">
+      {results.some((term) => term.announced) && (
+        <ExportButtons
+          filename={`${rollNo} Semester Grades`}
+          getTable={() => gradesTable(results)}
+        />
+      )}
       {results.map((term) => (
         <Card key={term.label} withBorder padding="sm" radius="md">
           <Group justify="space-between" mb={term.announced ? "xs" : 0}>
@@ -219,6 +278,7 @@ function Results({ results }) {
 }
 
 Results.propTypes = {
+  rollNo: PropTypes.string.isRequired,
   results: PropTypes.arrayOf(
     PropTypes.shape({
       label: PropTypes.string.isRequired,
@@ -230,6 +290,7 @@ Results.propTypes = {
 ThesisRecord.propTypes = {
   data: PropTypes.shape({
     scholar: PropTypes.shape({
+      roll_no: PropTypes.string.isRequired,
       programme: PropTypes.string,
       discipline: PropTypes.string,
       admission_year: PropTypes.number,
@@ -237,9 +298,9 @@ ThesisRecord.propTypes = {
       status: PropTypes.string,
       supervisor: PropTypes.string,
       co_supervisor: PropTypes.string,
-      topic_status: PropTypes.string,
+      proposal_status: PropTypes.string,
     }).isRequired,
-    topic: PropTypes.shape({
+    proposal: PropTypes.shape({
       category: PropTypes.string,
       broad_area: PropTypes.string,
       research_theme: PropTypes.string,
@@ -280,7 +341,7 @@ export default function ScholarDetails({ rollNo, name, onClose }) {
             <PageTabs value={tab} onChange={setTab} tabs={TABS} />
           )}
           {data.results && tab === "grades" ? (
-            <Results results={data.results} />
+            <Results results={data.results} rollNo={rollNo} />
           ) : (
             <ThesisRecord data={data} />
           )}

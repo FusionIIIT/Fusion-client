@@ -20,6 +20,7 @@ import {
   thesisRevisionRpcListRoute,
   thesisRevisionRpcConsentRoute,
 } from "../../../routes/academicRoutes";
+import TableExport from "../../../components/TableExport";
 
 export default function ThesisRevisionRPCDashboard() {
   const [rounds, setRounds] = useState([]);
@@ -100,75 +101,77 @@ export default function ThesisRevisionRPCDashboard() {
           No thesis revisions are currently awaiting your consent.
         </Text>
       ) : (
-        <Table striped highlightOnHover verticalSpacing="md">
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Thesis</th>
-              <th>Round</th>
-              <th>Revised Thesis</th>
-              <th>Remarks</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rounds.map((r) => (
-              <tr key={r.round_id}>
-                <td>{r.student_name}</td>
-                <td>{r.thesis_title}</td>
-                <td>{r.round_number}</td>
-                <td>
-                  {r.revised_thesis_url ? (
-                    <Anchor
-                      href={r.revised_thesis_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View
-                    </Anchor>
-                  ) : (
-                    <Text size="sm" c="dimmed">
-                      Not uploaded yet
-                    </Text>
-                  )}
-                </td>
-                <td>
-                  <Textarea
-                    placeholder="Optional remarks"
-                    autosize
-                    minRows={1}
-                    disabled={r.my_consent_given}
-                    value={remarksById[r.round_id] || ""}
-                    onChange={(e) =>
-                      setRemarksById((prev) => ({
-                        ...prev,
-                        [r.round_id]: e.target.value,
-                      }))
-                    }
-                  />
-                </td>
-                <td>
-                  <Badge color={r.my_consent_given ? "teal" : "gray"}>
-                    {r.my_consent_given ? "Consented" : "Pending"}
-                  </Badge>
-                </td>
-                <td>
-                  <Group>
-                    <Button
-                      size="xs"
-                      disabled={r.my_consent_given || !r.revised_thesis_url}
-                      loading={submittingId === r.round_id}
-                      onClick={() => handleConsent(r.round_id)}
-                    >
-                      Give Consent
-                    </Button>
-                  </Group>
-                </td>
+        <TableExport filename="Thesis Revisions">
+          <Table striped highlightOnHover verticalSpacing="md">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Thesis</th>
+                <th>Round</th>
+                <th>Revised Thesis</th>
+                <th>Remarks</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
+            </thead>
+            <tbody>
+              {rounds.map((r) => (
+                <tr key={r.round_id}>
+                  <td>{r.student_name}</td>
+                  <td>{r.thesis_title}</td>
+                  <td>{r.round_number}</td>
+                  <td>
+                    {r.revised_thesis_url ? (
+                      <Anchor
+                        href={r.revised_thesis_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View
+                      </Anchor>
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        Not uploaded yet
+                      </Text>
+                    )}
+                  </td>
+                  <td>
+                    <Textarea
+                      placeholder="Optional remarks"
+                      autosize
+                      minRows={1}
+                      disabled={r.my_consent_given}
+                      value={remarksById[r.round_id] || ""}
+                      onChange={(e) =>
+                        setRemarksById((prev) => ({
+                          ...prev,
+                          [r.round_id]: e.target.value,
+                        }))
+                      }
+                    />
+                  </td>
+                  <td>
+                    <Badge color={r.my_consent_given ? "teal" : "gray"}>
+                      {r.my_consent_given ? "Consented" : "Pending"}
+                    </Badge>
+                  </td>
+                  <td>
+                    <Group>
+                      <Button
+                        size="xs"
+                        disabled={r.my_consent_given || !r.revised_thesis_url}
+                        loading={submittingId === r.round_id}
+                        onClick={() => handleConsent(r.round_id)}
+                      >
+                        Give Consent
+                      </Button>
+                    </Group>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableExport>
       )}
     </Card>
   );

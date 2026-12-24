@@ -1,7 +1,7 @@
 // Columns of the Pre-Registration report after Course Slot. A UG batch shows
 // its pre-registration choices; a PG or PhD batch (the report's pg_phd flag)
 // shows the course registered or requested in each slot, then the thesis
-// registration and the thesis topic's supervisor approval.
+// registration and the thesis proposal's supervisor approval.
 export function preRegColumns(data) {
   if (data?.pg_phd) {
     return [

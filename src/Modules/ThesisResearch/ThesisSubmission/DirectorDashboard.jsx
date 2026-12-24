@@ -14,6 +14,7 @@ import { IconAlertCircle } from "@tabler/icons-react";
 import axios from "axios";
 import DirectorPrioritiesPanel from "./DirectorPrioritiesPanel";
 import { directorDashboardRoute } from "../../../routes/academicRoutes";
+import TableExport from "../../../components/TableExport";
 
 const ACTION_COLOR = {
   prioritize: "indigo",
@@ -150,37 +151,41 @@ export default function DirectorDashboard() {
         </Tabs.List>
 
         <Tabs.Panel value="action_required" pt="xs">
-          <Table
-            highlightOnHover
-            aria-label="Submissions awaiting Director action"
-          >
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Roll No</th>
-                <th scope="col">Title</th>
-                <th scope="col">Action Needed</th>
-                <th scope="col">Waiting Since</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>{actionRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Prioritization Action Required">
+            <Table
+              highlightOnHover
+              aria-label="Submissions awaiting Director action"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Roll No</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Action Needed</th>
+                  <th scope="col">Waiting Since</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>{actionRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="history" pt="xs">
-          <Table highlightOnHover aria-label="Processed submissions">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Roll No</th>
-                <th scope="col">Title</th>
-                <th scope="col">Status</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>{historyRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Prioritization History">
+            <Table highlightOnHover aria-label="Processed submissions">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Roll No</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>{historyRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

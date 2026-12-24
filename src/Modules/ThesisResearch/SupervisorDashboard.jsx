@@ -1,17 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import {
-  Card,
-  Title,
-  Tabs,
-  Center,
-  Loader,
-  Button,
-  Alert,
-} from "@mantine/core";
+import React, { useState, useEffect, useCallback } from "react";
+import { Card, Title, Center, Loader, Button, Alert } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import { IconAlertCircle } from "@tabler/icons-react";
 import axios from "axios";
-import FusionTable from "../../components/FusionTable";
+import ThesisReviewTabs from "./ThesisReviewTabs";
 import SupervisorReviewModal from "./SupervisorReviewModal";
 import { supervisorDashboardRoute } from "../../routes/academicRoutes";
 
@@ -74,34 +66,6 @@ export default function SupervisorDashboard() {
     fetchData();
   }, [fetchData]);
 
-  const columnNames = useMemo(
-    () => ["Roll No", "Student", "Programme", "Theme", "Action"],
-    [],
-  );
-
-  const makeRows = useCallback(
-    (list) =>
-      list.map((t) => ({
-        "Roll No": t.student_roll || "N/A",
-        Student: t.student_name || "N/A",
-        Programme:
-          t.programme_category === "PHD"
-            ? "PhD"
-            : t.programme_category || "N/A",
-        Theme: t.research_theme || "N/A",
-        Action: (
-          <Button
-            size="xs"
-            onClick={() => setSelected(t)}
-            aria-label={`${t.my_consent_given ? "Review" : "Consent to"} thesis for ${t.student_name}`}
-          >
-            {t.my_consent_given ? "Review" : "Consent"}
-          </Button>
-        ),
-      })),
-    [],
-  );
-
   const handleRefresh = useCallback(() => {
     setSelected(null);
     fetchData();
@@ -138,28 +102,14 @@ export default function SupervisorDashboard() {
         Supervisor Dashboard
       </Title>
 
-      <Tabs defaultValue="pending">
-        <Tabs.List>
-          <Tabs.Tab value="pending">Pending ({data.pending.length})</Tabs.Tab>
-          <Tabs.Tab value="forwarded">
-            Forwarded ({data.forwarded.length})
-          </Tabs.Tab>
-        </Tabs.List>
-
-        <Tabs.Panel value="pending" pt="md">
-          <FusionTable
-            columnNames={columnNames}
-            elements={makeRows(data.pending)}
-          />
-        </Tabs.Panel>
-
-        <Tabs.Panel value="forwarded" pt="md">
-          <FusionTable
-            columnNames={columnNames}
-            elements={makeRows(data.forwarded)}
-          />
-        </Tabs.Panel>
-      </Tabs>
+      <ThesisReviewTabs
+        pending={data.pending}
+        reviewed={[
+          { value: "forwarded", label: "Forwarded", proposals: data.forwarded },
+        ]}
+        onOpen={setSelected}
+        openLabel={(t) => (t.my_consent_given ? "Review" : "Consent")}
+      />
 
       {selected && (
         <SupervisorReviewModal
