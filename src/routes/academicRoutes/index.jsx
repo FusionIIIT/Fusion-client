@@ -277,6 +277,11 @@ export const adminThesisGradesListRoute = `${host}/academic-procedures/api/acada
 export const adminVerifyThesisGradesRoute = `${host}/academic-procedures/api/acadadmin/thesis-grades/verify/`;
 export const adminAnnounceThesisGradesRoute = `${host}/academic-procedures/api/acadadmin/thesis-grades/announce/`;
 
+// Thesis scholars, as the acting role may see them
+export const scholarListRoute = `${host}/academic-procedures/api/scholars/`;
+export const scholarDefenceDateRoute = (rollNo) =>
+  `${host}/academic-procedures/api/acadadmin/scholars/${rollNo}/defence-date/`;
+
 // Supervisor
 export const supervisorDashboardRoute = `${host}/academic-procedures/api/supervisor/dashboard/`;
 export const supervisorReviewRoute = (id) =>

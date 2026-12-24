@@ -172,6 +172,7 @@ export default function ReportTable({
   filename,
   badges = [],
   totals = NO_TOTALS,
+  renderAction = null,
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, direction: "none" });
@@ -309,6 +310,7 @@ export default function ReportTable({
                     </Table.Th>
                   );
                 })}
+                {renderAction && <Table.Th>Action</Table.Th>}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -320,6 +322,7 @@ export default function ReportTable({
                   {columns.map((column) => (
                     <Table.Td key={column.key}>{shown(column, row)}</Table.Td>
                   ))}
+                  {renderAction && <Table.Td>{renderAction(row)}</Table.Td>}
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -330,6 +333,7 @@ export default function ReportTable({
                   {columns.map((column) => (
                     <Table.Td key={column.key}>{total[column.key]}</Table.Td>
                   ))}
+                  {renderAction && <Table.Td />}
                 </Table.Tr>
               </Table.Tfoot>
             )}
@@ -356,4 +360,6 @@ ReportTable.propTypes = {
   ),
   // Keys of columns to add up in a total row under the table and the Excel.
   totals: PropTypes.arrayOf(PropTypes.string),
+  // What to draw in a last column, e.g. an Edit button; not sorted or exported.
+  renderAction: PropTypes.func,
 };
