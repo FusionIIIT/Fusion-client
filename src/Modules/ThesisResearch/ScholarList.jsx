@@ -1,32 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  Card,
-  Center,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { Button, Card, Group, Select, Text, TextInput } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import PropTypes from "prop-types";
 import { useSelector } from "react-redux";
 
-import { ErrorState } from "../../ui/components/ErrorState";
 import { FormModal } from "../../ui/components/FormModal";
+import { PageTabs } from "../../ui/components/PageTabs";
 import ReportTable from "../Database/ReportTable";
 import {
   scholarDefenceDateRoute,
   scholarListRoute,
 } from "../../routes/academicRoutes";
 import { formatStamp } from "../../lib/datetime";
-
-const authHeaders = () => ({
-  Authorization: `Token ${localStorage.getItem("authToken")}`,
-});
+import { ScholarDataState, authHeaders, useScholarData } from "./ScholarData";
+import SupervisorLoad from "./SupervisorLoad";
 
 const orDash = (value) => value || "—";
 
@@ -162,33 +150,19 @@ DefenceDateModal.propTypes = {
   onSaved: PropTypes.func.isRequired,
 };
 
-export default function ScholarList() {
+function Scholars() {
   const role = useSelector((state) => state.user.role);
-  const [list, setList] = useState(null);
-  const [error, setError] = useState(null);
-  const [attempt, setAttempt] = useState(0);
+  const { data, setData, error, retry } = useScholarData(scholarListRoute);
   const [chosen, setChosen] = useState({});
   const [editing, setEditing] = useState(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setList(null);
-    setError(null);
-    setChosen({});
-    axios
-      .get(scholarListRoute, {
-        headers: authHeaders(),
-        signal: controller.signal,
-      })
-      .then(({ data }) =>
-        setList({ scope: data.scope, rows: data.scholars.map(toRow) }),
-      )
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e);
-      });
-    return () => controller.abort();
-  }, [role, attempt]);
+  // Another role sees other scholars, so its list starts unfiltered.
+  useEffect(() => setChosen({}), [role]);
 
+  const list = useMemo(
+    () => data && { scope: data.scope, rows: data.scholars.map(toRow) },
+    [data],
+  );
   const columns = useMemo(
     () => COLUMNS.filter(appliesTo(list?.scope)),
     [list?.scope],
@@ -198,21 +172,13 @@ export default function ScholarList() {
     [list, chosen],
   );
 
-  if (error) {
-    return (
-      <Stack align="flex-start">
-        <ErrorState error={error} title="Could not load the scholar list" />
-        <Button variant="light" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </Button>
-      </Stack>
-    );
-  }
   if (!list) {
     return (
-      <Center py="xl">
-        <Loader size="sm" aria-label="Loading scholars" />
-      </Center>
+      <ScholarDataState
+        error={error}
+        title="Could not load the scholar list"
+        onRetry={retry}
+      />
     );
   }
   if (!list.rows.length) {
@@ -225,10 +191,10 @@ export default function ScholarList() {
 
   const unsupervised = visible.filter((row) => !row.supervisor).length;
   const saved = (scholar) => {
-    setList({
-      ...list,
-      rows: list.rows.map((row) =>
-        row.roll_no === scholar.roll_no ? toRow(scholar) : row,
+    setData({
+      ...data,
+      scholars: data.scholars.map((row) =>
+        row.roll_no === scholar.roll_no ? scholar : row,
       ),
     });
     setEditing(null);
@@ -304,5 +270,20 @@ export default function ScholarList() {
         />
       )}
     </Card>
+  );
+}
+
+const TABS = [
+  { value: "scholars", label: "Scholars" },
+  { value: "load", label: "Supervisor Load" },
+];
+
+export default function ScholarList() {
+  const [tab, setTab] = useState("scholars");
+  return (
+    <>
+      <PageTabs value={tab} onChange={setTab} tabs={TABS} />
+      {tab === "load" ? <SupervisorLoad /> : <Scholars />}
+    </>
   );
 }

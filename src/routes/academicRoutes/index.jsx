@@ -279,6 +279,7 @@ export const adminAnnounceThesisGradesRoute = `${host}/academic-procedures/api/a
 
 // Thesis scholars, as the acting role may see them
 export const scholarListRoute = `${host}/academic-procedures/api/scholars/`;
+export const supervisorLoadRoute = `${host}/academic-procedures/api/scholars/supervisor-load/`;
 export const scholarDefenceDateRoute = (rollNo) =>
   `${host}/academic-procedures/api/acadadmin/scholars/${rollNo}/defence-date/`;
 
