@@ -3,6 +3,7 @@ import { Card, Badge, Center, Loader } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import FusionTable from "../../../components/FusionTable";
+import TableExport from "../../../components/TableExport";
 import { academicOfficeTeachingCreditListRoute } from "../../../routes/academicRoutes";
 import {
   STATUS_LABEL,
@@ -74,12 +75,14 @@ export default function AcademicOfficeTeachingCreditList() {
 
   return (
     <Card shadow="sm" p="lg" radius="md" withBorder>
-      <FusionTable
-        columnNames={COLUMNS}
-        elements={rows}
-        ariaLabel="Teaching credit registrations"
-        emptyMessage="No teaching credit registrations found."
-      />
+      <TableExport filename="Teaching Credit">
+        <FusionTable
+          columnNames={COLUMNS}
+          elements={rows}
+          ariaLabel="Teaching credit registrations"
+          emptyMessage="No teaching credit registrations found."
+        />
+      </TableExport>
     </Card>
   );
 }

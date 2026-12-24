@@ -15,6 +15,7 @@ import {
 import axios from "axios";
 import SupervisorAssignmentPanel from "./SupervisorAssignmentPanel";
 import { supervisorDashboardRouteThesisSubmission } from "../../../routes/academicRoutes";
+import TableExport from "../../../components/TableExport";
 
 const ACTION_COLOR = {
   assign_examiners: "yellow",
@@ -109,34 +110,38 @@ export default function SupervisorDashboardSub() {
         </Tabs.List>
 
         <Tabs.Panel value="action_required" pt="xs">
-          <Table highlightOnHover>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Roll No</th>
-                <th>Title</th>
-                <th>Action Needed</th>
-                <th>Waiting Since</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{actionRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Assignment Action Required">
+            <Table highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Roll No</th>
+                  <th>Title</th>
+                  <th>Action Needed</th>
+                  <th>Waiting Since</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{actionRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="history" pt="xs">
-          <Table highlightOnHover>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Roll No</th>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{historyRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Assignment History">
+            <Table highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Roll No</th>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{historyRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

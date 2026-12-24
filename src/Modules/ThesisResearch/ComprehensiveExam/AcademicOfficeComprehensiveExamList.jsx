@@ -18,6 +18,7 @@ import {
   authHeaders,
 } from "./comprehensiveExamShared";
 import AcademicOfficeVerifyModal from "./AcademicOfficeVerifyModal";
+import TableExport from "../../../components/TableExport";
 
 export default function AcademicOfficeComprehensiveExamList() {
   const [exams, setExams] = useState([]);
@@ -74,47 +75,49 @@ export default function AcademicOfficeComprehensiveExamList() {
           <Loader />
         </Center>
       ) : (
-        <Table striped highlightOnHover>
-          <thead>
-            <tr>
-              <th>Roll No</th>
-              <th>Student</th>
-              <th>Supervisor</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {exams.length === 0 && (
+        <TableExport filename="Comprehensive Exam Eligibility">
+          <Table striped highlightOnHover>
+            <thead>
               <tr>
-                <td colSpan={5}>No records found.</td>
+                <th>Roll No</th>
+                <th>Student</th>
+                <th>Supervisor</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
-            )}
-            {exams.map((e) => (
-              <tr key={e.id}>
-                <td>{e.student_roll}</td>
-                <td>{e.student_name}</td>
-                <td>{e.supervisor?.name}</td>
-                <td>
-                  <Badge color={EXAM_STATUS_COLOR[e.status]}>
-                    {EXAM_STATUS_LABEL[e.status] || e.status}
-                  </Badge>
-                </td>
-                <td>
-                  <Group gap="xs">
-                    <Button
-                      size="xs"
-                      onClick={() => setSelected(e)}
-                      disabled={e.status !== "academic_office_pending"}
-                    >
-                      Verify
-                    </Button>
-                  </Group>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+            </thead>
+            <tbody>
+              {exams.length === 0 && (
+                <tr>
+                  <td colSpan={5}>No records found.</td>
+                </tr>
+              )}
+              {exams.map((e) => (
+                <tr key={e.id}>
+                  <td>{e.student_roll}</td>
+                  <td>{e.student_name}</td>
+                  <td>{e.supervisor?.name}</td>
+                  <td>
+                    <Badge color={EXAM_STATUS_COLOR[e.status]}>
+                      {EXAM_STATUS_LABEL[e.status] || e.status}
+                    </Badge>
+                  </td>
+                  <td>
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        onClick={() => setSelected(e)}
+                        disabled={e.status !== "academic_office_pending"}
+                      >
+                        Verify
+                      </Button>
+                    </Group>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableExport>
       )}
 
       {selected && (

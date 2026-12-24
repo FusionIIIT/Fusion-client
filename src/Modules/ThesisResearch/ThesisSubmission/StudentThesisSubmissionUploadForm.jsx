@@ -22,7 +22,7 @@ import axios from "axios";
 import {
   thesisSubmitRoute,
   thesisSubmissionStatusRoute,
-  studentThesisRoute,
+  thesisProposalRoute,
   studentSubmitRevisionRoute,
 } from "../../../routes/academicRoutes";
 import { host } from "../../../routes/globalRoutes";
@@ -65,7 +65,7 @@ export default function StudentThesisSubmissionUploadForm() {
     setLoading(true);
     try {
       const [thesisRes, subRes] = await Promise.all([
-        axios.get(studentThesisRoute, { headers: authHeaders() }),
+        axios.get(thesisProposalRoute, { headers: authHeaders() }),
         axios.get(thesisSubmissionStatusRoute, { headers: authHeaders() }),
       ]);
       setThesis(thesisRes.data?.id ? thesisRes.data : null);

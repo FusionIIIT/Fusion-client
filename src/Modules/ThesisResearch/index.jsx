@@ -9,7 +9,7 @@ import { THESIS_BASE, THESIS_PAGES } from "./pages";
 const ScholarList = lazy(() => import("./ScholarList"));
 
 const COMPONENTS = {
-  studentThesis: lazy(() => import("./StudentThesisPage")),
+  studentThesisProposal: lazy(() => import("./ThesisProposalPage")),
   studentThesisSubmissionPhd: lazy(
     () => import("./ThesisSubmission/StudentThesisSubmissionUploadForm"),
   ),

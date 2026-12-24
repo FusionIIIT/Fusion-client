@@ -218,9 +218,9 @@ export const courseRegistrationReceiptRoute = `${host}/academic-procedures/api/c
 // PhD-SPECIFIC ROUTES (Added for PhD student management)
 // ============================================================================
 
-// PhD Thesis Registration
-export const studentThesisRoute = `${host}/academic-procedures/api/stu/thesis/`;
-export const studentThesisDownloadRoute = `${host}/academic-procedures/api/stu/thesis/download/`;
+// Thesis Proposal
+export const thesisProposalRoute = `${host}/academic-procedures/api/stu/thesis-proposal/`;
+export const thesisProposalDownloadRoute = `${host}/academic-procedures/api/stu/thesis-proposal/download/`;
 export const facultyListRoute = `${host}/academic-procedures/api/faculty/`;
 
 // PhD Thesis Enrollment (semester-level registration)

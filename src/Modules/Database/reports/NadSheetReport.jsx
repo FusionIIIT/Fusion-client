@@ -12,30 +12,8 @@ import {
   optional,
   useBatchFilters,
 } from "./batchFilters";
+import { downloadFile, toCsv } from "../../../helper/exportTable";
 import { fetchButton, filtersShape } from "./SpiCpiReport";
-
-// One CSV line: a value with a comma, quote or line break is quoted and its
-// quotes doubled; everything else is written as is, like the NAD sheets the
-// office uploaded before (no byte order mark, "\n" line ends).
-const csvCell = (value) => {
-  const text = value === null || value === undefined ? "" : String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
-
-export const toCsv = (columns, rows) =>
-  [columns, ...rows].map((row) => `${row.map(csvCell).join(",")}\n`).join("");
-
-function downloadCsv(text, filename) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 // The few columns shown on screen; the CSV has every NAD column.
 const PREVIEW = [
@@ -116,7 +94,12 @@ export default function NadSheetReport({ filters }) {
             <Button
               leftSection={<IconFileSpreadsheet size={16} />}
               onClick={() =>
-                downloadCsv(toCsv(result.columns, result.rows), `${name}.csv`)
+                // No byte order mark: the same bytes the office uploaded before.
+                downloadFile(
+                  toCsv(result.columns, result.rows),
+                  "text/csv",
+                  `${name}.csv`,
+                )
               }
               disabled={!result.count}
             >
@@ -130,6 +113,7 @@ export default function NadSheetReport({ filters }) {
           <ReportTable
             columns={previewColumns}
             rows={previewRows}
+            csv={false}
             filename={`${name}_preview`}
             badges={[
               { label: `${result.students} students`, color: "grape" },

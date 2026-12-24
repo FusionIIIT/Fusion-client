@@ -39,6 +39,7 @@ import {
   adminVerifyThesisGradesRoute,
   adminAnnounceThesisGradesRoute,
 } from "../../routes/academicRoutes";
+import TableExport from "../../components/TableExport";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -60,8 +61,9 @@ function ThesisTitleCell({ title }) {
   }
   return (
     <Tooltip label={title} multiline w={300} withArrow>
-      <Text size="xs" style={{ cursor: "help" }}>
-        {title.slice(0, 50)}…
+      {/* Cut by its width only, so a download still has the whole title. */}
+      <Text size="xs" truncate maw={320} mx="auto" style={{ cursor: "help" }}>
+        {title}
       </Text>
     </Tooltip>
   );
@@ -319,79 +321,83 @@ export default function AdminThesisGrades() {
             No grade entries found for the selected filters.
           </Text>
         ) : (
-          <Table striped highlightOnHover withTableBorder withColumnBorders>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>
-                  <Checkbox
-                    checked={
-                      selected.length === evaluations.length &&
-                      evaluations.length > 0
-                    }
-                    indeterminate={
-                      selected.length > 0 &&
-                      selected.length < evaluations.length
-                    }
-                    onChange={toggleAll}
-                  />
-                </Table.Th>
-                <Table.Th>Roll No</Table.Th>
-                <Table.Th>Student</Table.Th>
-                <Table.Th>Semester</Table.Th>
-                <Table.Th>Thesis Code</Table.Th>
-                <Table.Th>Thesis Title</Table.Th>
-                <Table.Th>Credits</Table.Th>
-                <Table.Th>Grades</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {groupedRegistrations.map(([registrationId, blocksByNumber]) => {
-                const blocks = Object.values(blocksByNumber).sort(
-                  (a, b) => a.block_number - b.block_number,
-                );
-                const reg = blocks[0].registration;
-                const rowBlockIds = blocks.map((ev) => ev.id);
-                const allSelected = rowBlockIds.every((id) =>
-                  selected.includes(id),
-                );
-                const someSelected = rowBlockIds.some((id) =>
-                  selected.includes(id),
-                );
+          <TableExport filename="Thesis Grades">
+            <Table striped highlightOnHover withTableBorder withColumnBorders>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>
+                    <Checkbox
+                      checked={
+                        selected.length === evaluations.length &&
+                        evaluations.length > 0
+                      }
+                      indeterminate={
+                        selected.length > 0 &&
+                        selected.length < evaluations.length
+                      }
+                      onChange={toggleAll}
+                    />
+                  </Table.Th>
+                  <Table.Th>Roll No</Table.Th>
+                  <Table.Th>Student</Table.Th>
+                  <Table.Th>Semester</Table.Th>
+                  <Table.Th>Thesis Code</Table.Th>
+                  <Table.Th>Thesis Title</Table.Th>
+                  <Table.Th>Credits</Table.Th>
+                  <Table.Th>Grades</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {groupedRegistrations.map(
+                  ([registrationId, blocksByNumber]) => {
+                    const blocks = Object.values(blocksByNumber).sort(
+                      (a, b) => a.block_number - b.block_number,
+                    );
+                    const reg = blocks[0].registration;
+                    const rowBlockIds = blocks.map((ev) => ev.id);
+                    const allSelected = rowBlockIds.every((id) =>
+                      selected.includes(id),
+                    );
+                    const someSelected = rowBlockIds.some((id) =>
+                      selected.includes(id),
+                    );
 
-                return (
-                  <Table.Tr key={registrationId}>
-                    <Table.Td>
-                      <Checkbox
-                        checked={allSelected}
-                        indeterminate={someSelected && !allSelected}
-                        onChange={() => toggleRow(rowBlockIds)}
-                      />
-                    </Table.Td>
-                    <Table.Td>{reg.student.id}</Table.Td>
-                    <Table.Td>{reg.student.name}</Table.Td>
-                    <Table.Td>{reg.semester_no}</Table.Td>
-                    <Table.Td>{reg.thesis_code}</Table.Td>
-                    <Table.Td>
-                      <ThesisTitleCell title={reg.thesis_title} />
-                    </Table.Td>
-                    <Table.Td>{reg.credits} Cr</Table.Td>
-                    <Table.Td>
-                      <Group gap="sm" wrap="wrap">
-                        {blocks.map((ev) => (
-                          <AdminBlockCell
-                            key={ev.block_number}
-                            ev={ev}
-                            isSelected={selected.includes(ev.id)}
-                            onToggle={toggleOne}
+                    return (
+                      <Table.Tr key={registrationId}>
+                        <Table.Td>
+                          <Checkbox
+                            checked={allSelected}
+                            indeterminate={someSelected && !allSelected}
+                            onChange={() => toggleRow(rowBlockIds)}
                           />
-                        ))}
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
+                        </Table.Td>
+                        <Table.Td>{reg.student.id}</Table.Td>
+                        <Table.Td>{reg.student.name}</Table.Td>
+                        <Table.Td>{reg.semester_no}</Table.Td>
+                        <Table.Td>{reg.thesis_code}</Table.Td>
+                        <Table.Td>
+                          <ThesisTitleCell title={reg.thesis_title} />
+                        </Table.Td>
+                        <Table.Td>{reg.credits} Cr</Table.Td>
+                        <Table.Td>
+                          <Group gap="sm" wrap="wrap">
+                            {blocks.map((ev) => (
+                              <AdminBlockCell
+                                key={ev.block_number}
+                                ev={ev}
+                                isSelected={selected.includes(ev.id)}
+                                onToggle={toggleOne}
+                              />
+                            ))}
+                          </Group>
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  },
+                )}
+              </Table.Tbody>
+            </Table>
+          </TableExport>
         )}
       </Stack>
     </Card>

@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import NadSheetReport, { toCsv } from "./NadSheetReport";
+import NadSheetReport from "./NadSheetReport";
+import { toCsv } from "../../../helper/exportTable";
 import { databaseNadSheetRoute } from "../../../routes/academicRoutes";
 import { theme } from "../../../ui/theme/theme";
 

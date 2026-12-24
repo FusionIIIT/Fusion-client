@@ -29,7 +29,7 @@ export default function SupervisorProposeExamModal({
   const [loadingInfo, setLoadingInfo] = useState(true);
   const [loading, setLoading] = useState(false);
   // Title, discipline, supervisor/co-supervisor and committee come from the
-  // student's existing ThesisTopic record, credits/CPI are fetched from the
+  // student's existing ThesisProposal record, credits/CPI are fetched from the
   // student's own academic records -- all display-only here, never manually
   // entered. No committee is proposed -- the student's existing RPC doubles
   // as the examination committee.

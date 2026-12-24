@@ -18,13 +18,14 @@ import {
   IconSelector,
 } from "@tabler/icons-react";
 
+import { downloadCsv, downloadExcel } from "../../helper/exportTable";
+
 // Every report shows a serial number, searches across all its columns and
 // exports what is on screen, so that behaviour lives here rather than in each.
 const SERIAL_LABEL = "S. No.";
 // A whole term can be 16,000 registrations; drawing them all freezes the page.
-// Search, sort, totals and the Excel file still use every row.
+// Search, sort, totals and the downloaded file still use every row.
 export const DRAW_LIMIT = 1000;
-const HEADER_FILL = "FF366092";
 
 // A column may give `format` for how a value reads on screen and `numFmt` for
 // the same in Excel, so a number can show as "7.0" yet export as a number.
@@ -99,70 +100,6 @@ export function totalRow(columns, rows, keys) {
   );
 }
 
-// A workbook rather than a csv, so the export carries the ruled grid and
-// header the office's other exports have. exceljs is lazy-loaded.
-async function writeWorkbook(columns, rows, filename, sheetName, total) {
-  const ExcelJS = (await import("exceljs")).default;
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet(sheetName.slice(0, 31) || "Report");
-
-  sheet.columns = [
-    { header: SERIAL_LABEL, key: "__serial__", width: 8 },
-    ...columns.map((column) => ({
-      header: column.label,
-      key: column.key,
-      width: Math.max(12, Math.min(45, column.label.length + 6)),
-      ...(column.numFmt ? { style: { numFmt: column.numFmt } } : {}),
-    })),
-  ];
-
-  rows.forEach((row, index) => {
-    sheet.addRow({
-      __serial__: index + 1,
-      ...Object.fromEntries(
-        columns.map((column) => [column.key, row[column.key] ?? ""]),
-      ),
-    });
-  });
-
-  if (total) {
-    sheet.addRow({ __serial__: "", ...total }).font = { bold: true };
-  }
-
-  const thin = { style: "thin", color: { argb: "FF9AA5B1" } };
-  sheet.eachRow((row, rowNumber) => {
-    row.eachCell((cell) => {
-      cell.border = { top: thin, left: thin, bottom: thin, right: thin };
-      cell.alignment = { vertical: "middle", wrapText: true };
-      if (rowNumber === 1) {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: HEADER_FILL },
-        };
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-      }
-    });
-  });
-  sheet.views = [{ state: "frozen", ySplit: 1 }];
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  const url = URL.createObjectURL(
-    new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 const NO_TOTALS = [];
 
 // The action column stays in view while a wide table scrolls sideways.
@@ -180,6 +117,7 @@ export default function ReportTable({
   badges = [],
   totals = NO_TOTALS,
   renderAction = null,
+  csv = true,
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, direction: "none" });
@@ -196,7 +134,7 @@ export default function ReportTable({
     setSort({ key: direction === "none" ? null : key, direction });
   };
 
-  // Search first, then sort; S. No. and the Excel file follow what is shown.
+  // Search first, then sort; S. No. and the downloads follow what is shown.
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const found = needle
@@ -218,17 +156,12 @@ export default function ReportTable({
   );
 
   const [exporting, setExporting] = useState(false);
+  const table = { columns, rows: visible, filename, total };
 
-  const download = async () => {
+  const saveExcel = async () => {
     setExporting(true);
     try {
-      await writeWorkbook(
-        columns,
-        visible,
-        `${filename}.xlsx`,
-        filename,
-        total,
-      );
+      await downloadExcel(table);
     } finally {
       setExporting(false);
     }
@@ -244,16 +177,27 @@ export default function ReportTable({
           onChange={(event) => setQuery(event.currentTarget.value)}
           style={{ flex: 1, minWidth: 220, maxWidth: 420 }}
         />
-        <Button
-          variant="light"
-          leftSection={<IconDownload size={16} />}
-          onClick={download}
-          loading={exporting}
-          disabled={!visible.length}
-          style={{ flexShrink: 0 }}
-        >
-          Download Excel
-        </Button>
+        <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Button
+            variant="light"
+            leftSection={<IconDownload size={16} />}
+            onClick={saveExcel}
+            loading={exporting}
+            disabled={!visible.length}
+          >
+            Download Excel
+          </Button>
+          {csv && (
+            <Button
+              variant="light"
+              leftSection={<IconDownload size={16} />}
+              onClick={() => downloadCsv(table)}
+              disabled={!visible.length}
+            >
+              Download CSV
+            </Button>
+          )}
+        </Group>
       </Group>
 
       <Group gap="xs">
@@ -272,7 +216,7 @@ export default function ReportTable({
       {visible.length > DRAW_LIMIT && (
         <Text size="sm" c="dimmed">
           Showing the first {DRAW_LIMIT} of {visible.length} rows. Search to
-          find others; Download Excel has all {visible.length}.
+          find others; a download has all {visible.length}.
         </Text>
       )}
 
@@ -378,4 +322,5 @@ ReportTable.propTypes = {
   totals: PropTypes.arrayOf(PropTypes.string),
   // What to draw in a last column, e.g. an Edit button; not sorted or exported.
   renderAction: PropTypes.func,
+  csv: PropTypes.bool,
 };

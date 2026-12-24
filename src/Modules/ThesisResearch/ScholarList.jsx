@@ -40,7 +40,7 @@ const COLUMNS = [
   },
   { key: "co_supervisors", label: "Co-supervisor", format: orDash },
   { key: "my_role", label: "My role", only: ["own"] },
-  { key: "topic_status", label: "Supervisor approval", format: orDash },
+  { key: "proposal_status", label: "Supervisor approval", format: orDash },
   { key: "status", label: "Status" },
   {
     key: "defence_date",

@@ -30,7 +30,7 @@ const scholar = (roll, extra = {}) => ({
   external_co_supervisor: null,
   my_role: null,
   research_theme: "Theme",
-  topic_status: "Approved",
+  proposal_status: "Approved",
   status: "Ongoing",
   defence_date: null,
   defence_year: null,
@@ -54,7 +54,7 @@ const SCHOLARS = [
     programme: "M.Tech",
     admission_year: 2025,
     supervisor: null,
-    topic_status: null,
+    proposal_status: null,
   }),
 ];
 

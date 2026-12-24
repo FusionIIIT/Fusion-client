@@ -17,7 +17,7 @@ import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 
 import {
-  studentThesisRoute,
+  thesisProposalRoute,
   studentSeminarListRoute,
 } from "../../routes/academicRoutes";
 import StudentSeminarForm from "./StudentSeminarForm";
@@ -53,12 +53,14 @@ export default function StudentSeminarPage() {
     setError("");
     // fetch thesis info
     axios
-      .get(studentThesisRoute, { headers: { Authorization: `Token ${token}` } })
+      .get(thesisProposalRoute, {
+        headers: { Authorization: `Token ${token}` },
+      })
       .then((res) => {
         const t = res.data;
         setThesis(t);
         if (!t.id) {
-          const msg = "You must submit a thesis topic first.";
+          const msg = "You must submit a thesis proposal first.";
           setError(msg);
           setReports([]);
           return Promise.resolve(null);

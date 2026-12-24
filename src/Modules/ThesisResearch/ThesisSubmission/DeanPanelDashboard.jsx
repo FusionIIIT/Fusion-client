@@ -13,6 +13,7 @@ import {
 import axios from "axios";
 import DeanPanelReviewPanel from "./DeanPanelReviewPanel";
 import { deanThesisPanelDashboardRoute } from "../../../routes/academicRoutes";
+import TableExport from "../../../components/TableExport";
 
 const ACTION_COLOR = {
   approve_panel: "yellow",
@@ -111,34 +112,38 @@ export default function DeanPanelDashboard() {
         </Tabs.List>
 
         <Tabs.Panel value="action_required" pt="xs">
-          <Table highlightOnHover>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Roll No</th>
-                <th>Title</th>
-                <th>Action Needed</th>
-                <th>Waiting Since</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{actionRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Panel Action Required">
+            <Table highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Roll No</th>
+                  <th>Title</th>
+                  <th>Action Needed</th>
+                  <th>Waiting Since</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{actionRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
 
         <Tabs.Panel value="history" pt="xs">
-          <Table highlightOnHover>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Roll No</th>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>{historyRows}</tbody>
-          </Table>
+          <TableExport filename="Examiner Panel History">
+            <Table highlightOnHover>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Roll No</th>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>{historyRows}</tbody>
+            </Table>
+          </TableExport>
         </Tabs.Panel>
       </Tabs>
 

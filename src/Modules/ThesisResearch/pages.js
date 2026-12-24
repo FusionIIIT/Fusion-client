@@ -16,9 +16,9 @@ const isResearchStudent = ({ programmeType }) =>
 
 export const THESIS_PAGES = [
   {
-    key: "studentThesis",
-    slug: "thesis-supervisor-registration",
-    title: "Supervisor Registration",
+    key: "studentThesisProposal",
+    slug: "thesis-proposal",
+    title: "Thesis Proposal",
     icon: "UserFocus",
     group: "Thesis",
     roles: STUDENT_ROLES,

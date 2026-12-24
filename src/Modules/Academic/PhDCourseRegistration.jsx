@@ -246,15 +246,15 @@ function PhDCourseRegisterForm() {
     isActiveReg(teachingCreditInfo?.registration);
 
   const coursesToSubmit = slots.filter(slotReady);
-  const thesisTopicApproved =
-    !!thesisInfo?.thesis_topic?.status &&
-    thesisInfo.thesis_topic.status === "dean_approved";
+  const thesisProposalApproved =
+    !!thesisInfo?.thesis_proposal?.status &&
+    thesisInfo.thesis_proposal.status === "dean_approved";
   const canEnrollThesis =
-    thesisTopicApproved &&
+    thesisProposalApproved &&
     thesisInfo?.thesis_slot &&
     !isActiveReg(thesisInfo?.registration);
   const canEnrollSeminar =
-    seminarInfo?.thesis_topic_approved &&
+    seminarInfo?.thesis_proposal_approved &&
     seminarInfo?.progress_seminar_slot &&
     !isActiveReg(seminarInfo?.registration);
   const canEnrollTeachingCredit =
@@ -544,17 +544,18 @@ function PhDCourseRegisterForm() {
       <Card withBorder p="md">
         <Group gap="xs" align="center" mb="md">
           <Title order={5}>Thesis</Title>
-          {!isActiveReg(thesisInfo?.registration) && !thesisTopicApproved && (
-            <Tooltip label="Your thesis topic must be dean-approved before you can enroll.">
-              <Badge
-                color="red"
-                variant="light"
-                styles={{ label: { whiteSpace: "normal" } }}
-              >
-                Requires Dean-Approved Topic
-              </Badge>
-            </Tooltip>
-          )}
+          {!isActiveReg(thesisInfo?.registration) &&
+            !thesisProposalApproved && (
+              <Tooltip label="Your thesis proposal must be dean-approved before you can enroll.">
+                <Badge
+                  color="red"
+                  variant="light"
+                  styles={{ label: { whiteSpace: "normal" } }}
+                >
+                  Requires Dean-Approved Proposal
+                </Badge>
+              </Tooltip>
+            )}
         </Group>
         {isActiveReg(thesisInfo?.registration) ? (
           <Badge color={REG_BADGE_COLOR[thesisInfo.registration.status]}>
@@ -573,7 +574,7 @@ function PhDCourseRegisterForm() {
                 <SlotSelect
                   label="Thesis"
                   placeholder="Select thesis…"
-                  disabled={!thesisTopicApproved}
+                  disabled={!thesisProposalApproved}
                   value={selectedThesis}
                   onChange={(val) => setSelectedThesis(val || "")}
                   options={(thesisInfo.thesis_slot.theses || []).map((t) => ({
@@ -597,7 +598,7 @@ function PhDCourseRegisterForm() {
                   </Badge>
                 ) : (
                   <SegmentedControl
-                    disabled={!thesisTopicApproved || !selectedThesis}
+                    disabled={!thesisProposalApproved || !selectedThesis}
                     value={thesisCredits}
                     onChange={setThesisCredits}
                     data={["3", "6", "9", "12"].map((v) => ({
@@ -618,14 +619,14 @@ function PhDCourseRegisterForm() {
         <Group gap="xs" align="center" mb="md">
           <Title order={5}>Progress Seminar</Title>
           {!isActiveReg(seminarInfo?.registration) &&
-            !seminarInfo?.thesis_topic_approved && (
-              <Tooltip label="Your thesis topic must be dean-approved before you can enroll.">
+            !seminarInfo?.thesis_proposal_approved && (
+              <Tooltip label="Your thesis proposal must be dean-approved before you can enroll.">
                 <Badge
                   color="red"
                   variant="light"
                   styles={{ label: { whiteSpace: "normal" } }}
                 >
-                  Requires Dean-Approved Topic
+                  Requires Dean-Approved Proposal
                 </Badge>
               </Tooltip>
             )}
