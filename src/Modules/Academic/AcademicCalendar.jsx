@@ -21,9 +21,12 @@ import {
   exportCalendarRoute,
   importCalendarRoute,
 } from "../../routes/academicRoutes";
-import AudienceSelector, {
+import AudienceSelector from "../../components/AudienceSelector";
+import {
+  audienceError,
+  audiencePayload,
   defaultAudienceValue,
-} from "../../components/AudienceSelector.jsx";
+} from "../../components/audience";
 import FusionTable from "../../components/FusionTable";
 import RowActions from "../../components/RowActions";
 import { formatWhen } from "../../lib/datetime";
@@ -149,21 +152,8 @@ function AcademicCalendar() {
     if (!newEvent.description || !newEvent.from_date || !newEvent.to_date) {
       return showFailure("Please fill all fields");
     }
-    if (audience.audienceType === "role" && !audience.targetRole) {
-      return showFailure("Please select a role for the audience");
-    }
-    if (audience.audienceType === "department" && !audience.targetDepartment) {
-      return showFailure("Please select a department for the audience");
-    }
-    if (audience.audienceType === "batch" && !audience.targetBatch) {
-      return showFailure("Please select a batch for the audience");
-    }
-    if (
-      audience.audienceType === "individual" &&
-      audience.targetUsers.length === 0
-    ) {
-      return showFailure("Please select at least one user for the audience");
-    }
+    const missingAudience = audienceError(audience);
+    if (missingAudience) return showFailure(missingAudience);
     setProcessing(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -175,17 +165,7 @@ function AcademicCalendar() {
           to_date: newEvent.to_date.toISOString().slice(0, 10),
           from_time: newEvent.from_time || null,
           to_time: newEvent.to_time || null,
-          audience_type: audience.audienceType,
-          target_role:
-            audience.audienceType === "role" ? audience.targetRole : null,
-          target_department:
-            audience.audienceType === "department"
-              ? audience.targetDepartment
-              : null,
-          target_batch:
-            audience.audienceType === "batch" ? audience.targetBatch : null,
-          target_users:
-            audience.audienceType === "individual" ? audience.targetUsers : [],
+          ...audiencePayload(audience),
         },
         { headers: { Authorization: `Token ${token}` } },
       );

@@ -1,7 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { Notifications, notifications } from "@mantine/notifications";
+import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
+import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AcademicCalendar from "./AcademicCalendar";
@@ -19,12 +21,17 @@ const EVENT = {
   to_date: "2026-12-31",
 };
 
+const store = configureStore({
+  reducer: { user: () => ({ role: "acadadmin" }) },
+});
 const renderPage = async () => {
   render(
-    <MantineProvider theme={theme}>
-      <Notifications />
-      <AcademicCalendar />
-    </MantineProvider>,
+    <Provider store={store}>
+      <MantineProvider theme={theme}>
+        <Notifications />
+        <AcademicCalendar />
+      </MantineProvider>
+    </Provider>,
   );
   await screen.findAllByText("UG Feedback 1 2026");
 };
@@ -54,7 +61,7 @@ describe("AcademicCalendar", () => {
     notifications.clean();
     localStorage.setItem("authToken", "t");
     axios.get.mockImplementation((url) =>
-      Promise.resolve({ data: url === calendarRoute ? [EVENT] : {} }),
+      Promise.resolve({ data: url === calendarRoute ? [EVENT] : [] }),
     );
   });
 
@@ -93,6 +100,27 @@ describe("AcademicCalendar", () => {
       await screen.findByText("Please fill all fields"),
     ).toBeInTheDocument();
     expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("sends every programme picked", async () => {
+    axios.post.mockResolvedValue({ data: {} });
+    await renderPage();
+    await fillNewEvent();
+    fireEvent.click(await screen.findByRole("radio", { name: "Programme" }));
+    submit();
+    expect(
+      await screen.findByText("Please select at least one programme"),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Programmes" }), {
+      target: { value: "UG, phd" },
+    });
+    await screen.findByText("PhD", { selector: ".mantine-Pill-label" });
+    submit();
+    await waitFor(() => expect(axios.post).toHaveBeenCalled());
+    expect(axios.post.mock.calls[0][1]).toMatchObject({
+      audience_type: "programme",
+      targets: ["UG", "PHD"],
+    });
   });
 
   it("confirms a deleted event", async () => {
