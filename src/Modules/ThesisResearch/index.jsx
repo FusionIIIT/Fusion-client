@@ -74,6 +74,7 @@ const COMPONENTS = {
   directorDashboard: lazy(() => import("./ThesisSubmission/DirectorDashboard")),
 
   adminThesisGrades: lazy(() => import("./AdminThesisGrades")),
+  adminThesisProposals: lazy(() => import("./AdminThesisProposals")),
   adminScholarList: ScholarList,
   adminComprehensiveEligibility: lazy(
     () => import("./ComprehensiveExam/AcademicOfficeComprehensiveExamList"),

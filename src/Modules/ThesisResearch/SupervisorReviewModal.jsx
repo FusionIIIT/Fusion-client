@@ -103,6 +103,7 @@ export default function SupervisorReviewModal({ thesis, onClose, refresh }) {
     load: supLoad,
     load_filled,
     hod_remarks,
+    external,
   } = form;
 
   const readOnly = !["supervisor_pending", "hod_rejected"].includes(status);
@@ -195,6 +196,23 @@ export default function SupervisorReviewModal({ thesis, onClose, refresh }) {
               </td>
               <td>{broad_area}</td>
             </tr>
+            {external?.ext_name && (
+              <tr>
+                <td>
+                  <Text fw={500}>External Co-Supervisor</Text>
+                </td>
+                <td>
+                  {[
+                    external.ext_name,
+                    external.ext_discipline,
+                    external.ext_institution,
+                    external.ext_email,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </td>
+              </tr>
+            )}
           </tbody>
         </Table>
 

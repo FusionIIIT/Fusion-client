@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import {
   Badge,
   Button,
+  Checkbox,
   Group,
   Stack,
   Table,
@@ -117,6 +118,7 @@ export default function ReportTable({
   badges = [],
   totals = NO_TOTALS,
   renderAction = null,
+  selection = null,
   csv = true,
 }) {
   const [query, setQuery] = useState("");
@@ -154,6 +156,18 @@ export default function ReportTable({
     () => totalRow(columns, visible, totals),
     [columns, visible, totals],
   );
+
+  // "Select all" takes the rows the search shows, and only those allowed.
+  const selectable = selection
+    ? visible.filter((row) => !selection.refusalOf(row)).map((row) => row.id)
+    : [];
+  const ticked = selectable.filter((id) => selection.selected.includes(id));
+  const allTicked =
+    selectable.length > 0 && ticked.length === selectable.length;
+  const toggle = (ids, on) => {
+    const others = selection.selected.filter((id) => !ids.includes(id));
+    selection.onChange(on ? [...others, ...ids] : others);
+  };
 
   const [exporting, setExporting] = useState(false);
   const table = { columns, rows: visible, filename, total };
@@ -238,6 +252,17 @@ export default function ReportTable({
               }}
             >
               <Table.Tr>
+                {selection && (
+                  <Table.Th w={44}>
+                    <Checkbox
+                      aria-label="Select all"
+                      checked={allTicked}
+                      indeterminate={ticked.length > 0 && !allTicked}
+                      disabled={!selectable.length}
+                      onChange={() => toggle(selectable, !allTicked)}
+                    />
+                  </Table.Th>
+                )}
                 <Table.Th w={70}>{SERIAL_LABEL}</Table.Th>
                 {columns.map((column) => {
                   const direction = directionOf(column.key);
@@ -276,6 +301,18 @@ export default function ReportTable({
                 <Table.Tr
                   key={`${index}-${columns.map((c) => row[c.key]).join("|")}`}
                 >
+                  {selection && (
+                    <Table.Td title={selection.refusalOf(row) ?? undefined}>
+                      <Checkbox
+                        aria-label={`Select ${selection.labelOf(row)}`}
+                        checked={selection.selected.includes(row.id)}
+                        disabled={Boolean(selection.refusalOf(row))}
+                        onChange={(event) =>
+                          toggle([row.id], event.currentTarget.checked)
+                        }
+                      />
+                    </Table.Td>
+                  )}
                   <Table.Td>{index + 1}</Table.Td>
                   {columns.map((column) => (
                     <Table.Td key={column.key}>{shown(column, row)}</Table.Td>
@@ -289,6 +326,7 @@ export default function ReportTable({
             {total && (
               <Table.Tfoot style={{ position: "sticky", bottom: 0 }}>
                 <Table.Tr>
+                  {selection && <Table.Td />}
                   <Table.Td />
                   {columns.map((column) => (
                     <Table.Td key={column.key}>{total[column.key]}</Table.Td>
@@ -322,5 +360,13 @@ ReportTable.propTypes = {
   totals: PropTypes.arrayOf(PropTypes.string),
   // What to draw in a last column, e.g. an Edit button; not sorted or exported.
   renderAction: PropTypes.func,
+  // Tick boxes in a first column; rows need an `id`. `refusalOf` says why a row
+  // cannot be ticked, or null.
+  selection: PropTypes.shape({
+    selected: PropTypes.arrayOf(PropTypes.number).isRequired,
+    onChange: PropTypes.func.isRequired,
+    labelOf: PropTypes.func.isRequired,
+    refusalOf: PropTypes.func.isRequired,
+  }),
   csv: PropTypes.bool,
 };

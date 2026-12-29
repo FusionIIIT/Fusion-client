@@ -13,6 +13,7 @@ const STATUS_LABEL = {
   dean_pending: "Awaiting Dean",
   dean_rejected: "Sent back by Dean",
   dean_approved: "Approved",
+  returned_to_student: "With student to correct",
 };
 
 const day = (value) => (value ? formatStamp(value).day : "");

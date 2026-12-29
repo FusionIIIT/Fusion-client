@@ -2,9 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   Card,
   Text,
-  TextInput,
-  Textarea,
-  Select,
   Button,
   Center,
   Loader,
@@ -12,7 +9,6 @@ import {
   Badge,
   Divider,
   Alert,
-  Grid,
   Group,
   Modal,
   Stack,
@@ -26,6 +22,13 @@ import {
   thesisProposalDownloadRoute,
   facultyListRoute,
 } from "../../routes/academicRoutes";
+import ThesisProposalFields from "./ThesisProposalFields";
+import {
+  EMPTY_PROPOSAL,
+  facultyOptions,
+  hasExternal,
+  proposalErrors,
+} from "./proposalForm";
 
 const PROPOSAL_COLOR = {
   supervisor_pending: "yellow",
@@ -36,6 +39,7 @@ const PROPOSAL_COLOR = {
   hod_approved: "teal",
   dean_pending: "orange",
   dean_approved: "green",
+  returned_to_student: "orange",
   rejected: "red",
 };
 const PROPOSAL_LABEL = {
@@ -47,22 +51,15 @@ const PROPOSAL_LABEL = {
   hod_approved: "HOD Approved — Pending Dean",
   dean_pending: "Pending Dean",
   dean_approved: "Dean Approved",
+  returned_to_student: "Returned to You for Correction",
   rejected: "Rejected",
 };
 
 export default function ThesisProposalPage() {
   const [thesis, setThesis] = useState(null);
-  const [form, setForm] = useState({
-    category: "Regular",
-    broad_area: "",
-    research_theme: "",
-    supervisor_id: null,
-    co_supervisor_id: null,
-    external_name: "",
-    external_email: "",
-    external_discipline: "",
-    external_institution: "",
-  });
+  const [form, setForm] = useState(EMPTY_PROPOSAL);
+  // Empty fields are marked once the student has tried to go on.
+  const [checked, setChecked] = useState(false);
   const [facOpts, setFacOpts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -99,13 +96,7 @@ export default function ThesisProposalPage() {
             external_institution: t.external.ext_institution,
           });
         }
-        setFacOpts(
-          fRes.data.map((f) => ({
-            value: f.id,
-            label: f.name,
-            discipline: f.discipline,
-          })),
-        );
+        setFacOpts(facultyOptions(fRes.data));
       } catch (e) {
         setError(e);
       } finally {
@@ -129,8 +120,14 @@ export default function ThesisProposalPage() {
     );
 
   const status = thesis?.status;
-  const canEdit = !thesis;
+  const isReturned = status === "returned_to_student";
+  const canEdit = !thesis || isReturned;
   const isApproved = status === "dean_approved";
+
+  const review = () => {
+    setChecked(true);
+    if (!Object.keys(proposalErrors(form)).length) setPreview(true);
+  };
 
   const handleSubmit = async () => {
     const token = localStorage.getItem("authToken");
@@ -228,144 +225,32 @@ export default function ThesisProposalPage() {
         </Card>
       )}
 
-      <Grid gutter="md">
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Category"
-            data={[
-              { value: "Regular", label: "Regular" },
-              { value: "Sponsored", label: "Sponsored" },
-              { value: "External", label: "External" },
-            ]}
-            value={form.category}
-            onChange={(v) => setForm((f) => ({ ...f, category: v }))}
-            disabled={!canEdit}
-          />
-        </Grid.Col>
+      {isReturned && (
+        <Alert color="orange" icon={<IconAlertCircle size={16} />} mb="md">
+          The academic office opened your form for correction. Correct it and
+          submit it again.
+          {thesis.return_reason && ` Reason: ${thesis.return_reason}`}
+        </Alert>
+      )}
 
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <TextInput
-            label="Broad Area"
-            placeholder="e.g. Machine Learning"
-            value={form.broad_area}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, broad_area: e.target.value }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-
-        <Grid.Col span={12}>
-          <Textarea
-            label="Research Theme"
-            placeholder="Describe the research theme..."
-            minRows={3}
-            value={form.research_theme}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, research_theme: e.target.value }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Supervisor"
-            data={facOpts.filter((f) => f.value !== form.co_supervisor_id)}
-            value={form.supervisor_id}
-            onChange={(v) => setForm((f) => ({ ...f, supervisor_id: v }))}
-            disabled={!canEdit}
-            searchable
-            placeholder="Search faculty..."
-          />
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Co-Supervisor"
-            data={facOpts.filter((f) => f.value !== form.supervisor_id)}
-            value={form.co_supervisor_id}
-            onChange={(v) => setForm((f) => ({ ...f, co_supervisor_id: v }))}
-            disabled={!canEdit}
-            clearable
-            searchable
-            placeholder="Optional"
-          />
-        </Grid.Col>
-      </Grid>
-
-      <Divider
-        label="External Co-Supervisor (if any)"
-        labelPosition="left"
-        my="md"
+      <ThesisProposalFields
+        form={form}
+        onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+        faculty={facOpts}
+        errors={checked ? proposalErrors(form) : {}}
+        disabled={!canEdit}
+        externalNote="Only for a guide from outside IIITDM Jabalpur; fill all four. Leave this empty if you have none; do not enter your own details."
       />
-      <Text size="sm" c="dimmed" mb="sm">
-        Only for a guide from outside IIITDM Jabalpur. Leave this empty if you
-        have none; do not enter your own details.
-      </Text>
-
-      <Grid gutter="md">
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <TextInput
-            label="Name"
-            placeholder="Full name"
-            value={form.external_name}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, external_name: e.target.value }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <TextInput
-            label="Email"
-            placeholder="email@institution.edu"
-            value={form.external_email}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, external_email: e.target.value }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <TextInput
-            label="Discipline"
-            placeholder="e.g. Computer Science"
-            value={form.external_discipline}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                external_discipline: e.target.value,
-              }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <TextInput
-            label="Institution"
-            placeholder="University / Organisation"
-            value={form.external_institution}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                external_institution: e.target.value,
-              }))
-            }
-            disabled={!canEdit}
-          />
-        </Grid.Col>
-      </Grid>
 
       <Space h="lg" />
 
       {canEdit && (
-        <Button fullWidth color="blue" onClick={() => setPreview(true)}>
+        <Button fullWidth color="blue" onClick={review}>
           Review &amp; Submit
         </Button>
       )}
 
-      {thesis && !isApproved && (
+      {!canEdit && !isApproved && (
         <Alert color="yellow" icon={<IconAlertCircle size={16} />} mt="sm">
           Your form has been submitted and cannot be edited any further.
         </Alert>
@@ -410,10 +295,7 @@ export default function ThesisProposalPage() {
             </Table.Tbody>
           </Table>
 
-          {(form.external_name ||
-            form.external_email ||
-            form.external_discipline ||
-            form.external_institution) && (
+          {hasExternal(form) && (
             <>
               <Divider label="External Co-Supervisor" labelPosition="left" />
               <Table withTableBorder>
