@@ -53,6 +53,7 @@ export default function StudentFeedback() {
   const [loading, setLoading] = useState(true);
   const [filled, setFilled] = useState(false);
   const [closedMessage, setClosedMessage] = useState(null);
+  const [semesterNo, setSemesterNo] = useState(null);
   const [courses, setCourses] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({}); // course_id -> question_id -> answer
@@ -79,6 +80,7 @@ export default function StudentFeedback() {
       }
       const list = data.courses || [];
       const drafts = data.drafts || {};
+      setSemesterNo(data.semester_no);
       setCourses(list);
       setQuestions(data.questions || []);
       setAnswers(
@@ -267,6 +269,8 @@ export default function StudentFeedback() {
 
   return (
     <Card ref={topRef}>
+      {/* May be the semester before the student's current one. */}
+      {semesterNo && <Text fw={600}>Feedback for semester {semesterNo}</Text>}
       <Text size="sm" c="dimmed">
         Course {index + 1} of {courses.length}
       </Text>

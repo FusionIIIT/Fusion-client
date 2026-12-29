@@ -89,6 +89,18 @@ describe("StudentCourseFeedbackForm", () => {
     expect(screen.getByText(/CS2003 — Data Structures/)).toBeInTheDocument();
   });
 
+  it("says which semester the feedback is for", async () => {
+    renderWith({
+      ...OPEN,
+      semester_no: 7,
+      courses: COURSES,
+      questions: [ATTENDANCE],
+    });
+    expect(
+      await screen.findByText("Feedback for semester 7"),
+    ).toBeInTheDocument();
+  });
+
   it("starts on the first unsaved course", async () => {
     renderWith({
       ...OPEN,
