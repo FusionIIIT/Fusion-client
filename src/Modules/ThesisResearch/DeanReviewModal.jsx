@@ -202,7 +202,7 @@ export default function DeanReviewModal({ thesis, onClose, refresh }) {
               <>
                 <tr>
                   <td>
-                    <Text fw={500}>External Supervisor</Text>
+                    <Text fw={500}>External Co-Supervisor</Text>
                   </td>
                   <td>{form.external.ext_name}</td>
                 </tr>

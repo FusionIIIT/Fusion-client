@@ -284,6 +284,14 @@ export const THESIS_PAGES = [
     roles: ADMIN_ROLES,
   },
   {
+    key: "adminThesisProposals",
+    slug: "thesis-proposals",
+    title: "Thesis Proposals",
+    icon: "ClipboardText",
+    group: null,
+    roles: ["acadadmin"],
+  },
+  {
     key: "adminScholarList",
     slug: "scholar-list",
     title: "Scholar List",

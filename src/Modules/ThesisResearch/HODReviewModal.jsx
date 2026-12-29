@@ -146,7 +146,7 @@ export default function HODReviewModal({ thesis, onClose, refresh }) {
               <>
                 <tr>
                   <td>
-                    <Text fw={500}>External Supervisor</Text>
+                    <Text fw={500}>External Co-Supervisor</Text>
                   </td>
                   <td>{form.external.ext_name}</td>
                 </tr>

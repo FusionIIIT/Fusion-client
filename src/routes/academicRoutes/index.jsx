@@ -283,6 +283,11 @@ export const scholarListRoute = `${host}/academic-procedures/api/scholars/`;
 export const scholarDetailsRoute = (rollNo) =>
   `${host}/academic-procedures/api/scholars/${rollNo}/`;
 export const supervisorLoadRoute = `${host}/academic-procedures/api/scholars/supervisor-load/`;
+export const adminThesisProposalsRoute = `${host}/academic-procedures/api/acadadmin/thesis-proposals/`;
+export const adminThesisProposalHistoryRoute = `${adminThesisProposalsRoute}history/`;
+export const adminThesisResubmissionRoute = `${adminThesisProposalsRoute}resubmission/`;
+export const adminThesisProposalRoute = (id) =>
+  `${adminThesisProposalsRoute}${id}/`;
 export const scholarDefenceDateRoute = (rollNo) =>
   `${host}/academic-procedures/api/acadadmin/scholars/${rollNo}/defence-date/`;
 
