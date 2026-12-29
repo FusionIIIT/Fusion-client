@@ -30,6 +30,7 @@ const COMPONENTS = {
   adminStudentStatus: lazy(() => import("./AdminStudentStatus")),
   adminAcademicCalendar: lazy(() => import("./AcademicCalendar")),
   adminFeedbackView: lazy(() => import("./FeedbackForm/AdminFeedbackView")),
+  adminFeedbackStatus: lazy(() => import("./FeedbackForm/FeedbackStatus")),
   adminPhdCourseRequests: lazy(() => import("./AdminPhDCourseRequests")),
 
   studentAlumniHome: lazy(() => import("./AlumniHome")),

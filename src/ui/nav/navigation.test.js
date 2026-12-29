@@ -66,7 +66,7 @@ describe("buildNavGroups", () => {
     });
     const academics = groups.find((g) => g.section === "Academics");
 
-    expect(linksOf([academics])).toHaveLength(20);
+    expect(linksOf([academics])).toHaveLength(21);
     expect(academics.items.map((i) => i.label)).toEqual([
       "Registration",
       "Course Changes",
@@ -114,6 +114,19 @@ describe("buildNavGroups", () => {
     expect(
       student.some((link) => link.to === "/academics/feedback-responses"),
     ).toBe(false);
+  });
+
+  it("offers Feedback Status to the office, Dean and Director only", () => {
+    const offered = (role) =>
+      linksOf(buildNavGroups({ role, accessibleModules: ALL_MODULES })).some(
+        (link) => link.to === "/academics/feedback-status",
+      );
+    ["acadadmin", "Acad UG", "Dean Academic", "Director"].forEach((role) =>
+      expect(offered(role), role).toBe(true),
+    );
+    ["HOD (CSE)", "Professor", "student"].forEach((role) =>
+      expect(offered(role), role).toBe(false),
+    );
   });
 
   it("shows generate student list for faculty in the academics sidebar", () => {
