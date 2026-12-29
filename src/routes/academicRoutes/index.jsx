@@ -191,6 +191,7 @@ export const instFeedbackTermsRoute = `${host}/academic-procedures/api/inst/feed
 export const adminCoursesRoute = `${host}/academic-procedures/api/acad/feedback_courses/`;
 export const adminAllStatsRoute = `${host}/academic-procedures/api/acad/stats/all/`;
 export const adminTermReportRoute = `${host}/academic-procedures/api/acad/stats/term/`;
+export const feedbackStatusRoute = `${host}/academic-procedures/api/acad/feedback_status/`;
 export const feedbackTermsRoute = `${host}/academic-procedures/api/acad/feedback_terms/`;
 
 export const listBatchesRoute = `${host}/academic-procedures/api/acad/batch_change/batches/`;

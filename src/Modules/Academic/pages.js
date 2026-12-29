@@ -202,6 +202,15 @@ export const ACADEMIC_PAGES = [
     desktopOnly: true,
   },
   {
+    key: "adminFeedbackStatus",
+    slug: "feedback-status",
+    title: "Feedback Status",
+    icon: "ListChecks",
+    group: "Calendar & Feedback",
+    roles: [...SCOPED_ADMIN_ROLES, ...DEAN_ROLES, ...DIRECTOR_ROLES],
+    desktopOnly: true,
+  },
+  {
     key: "adminPhdCourseRequests",
     slug: "thesis-course-requests",
     title: "Thesis & Course Requests",
