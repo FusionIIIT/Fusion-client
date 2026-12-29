@@ -6,24 +6,36 @@ import {
   Flex,
   Container,
   Button,
+  Select,
   TextInput,
   ActionIcon,
   Tooltip,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { useSelector } from "react-redux";
-import { adminFetchCourseInstructorData } from "../api/api";
-import { MagnifyingGlass, PencilSimple, Trash } from "@phosphor-icons/react";
+import {
+  DownloadSimple,
+  MagnifyingGlass,
+  PencilSimple,
+  Trash,
+} from "@phosphor-icons/react";
 import { notifications } from "@mantine/notifications";
+import { adminFetchCourseInstructorData } from "../api/api";
 import { host } from "../../../routes/globalRoutes";
 import ConfirmDialog from "../../../components/ConfirmDialog";
+import { buildSessionOptions } from "../../../lib/academicYear";
+import { ALL, withAll } from "../../../lib/termFilter";
+import { downloadExcel } from "../../../helper/exportTable";
+
+const SEMESTER_TYPES = ["Odd Semester", "Even Semester", "Summer Semester"];
 
 function Admin_view_all_course_instructors() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [year, setYear] = useState(ALL);
+  const [semesterType, setSemesterType] = useState(ALL);
+  const [exporting, setExporting] = useState(false);
   const [instructors, setInstructors] = useState([]);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [loading, setLoading] = useState(true);
-  const isMobile = useMediaQuery("(max-width: 768px)");
 
   const reduxRole = useSelector((state) => state.user.role);
 
@@ -81,16 +93,27 @@ function Admin_view_all_course_instructors() {
     fetchData();
   }, []);
 
+  // Up to next year, as the Add Course Instructor form allows.
+  const yearOptions = withAll(
+    buildSessionOptions(new Date().getFullYear() + 1),
+    "All years",
+  );
+
   const filteredData = instructors.filter((item) => {
+    if (year !== ALL && item.academic_year !== year) return false;
+    if (semesterType !== ALL && item.semester_type !== semesterType) {
+      return false;
+    }
+
     const instructorFirst = item.faculty_first_name || "";
     const instructorLast = item.faculty_last_name || "";
-    const year = item.academic_year || "";
+    const academicYear = item.academic_year || "";
     const courseName = item.course_name || "";
     const courseCode = item.course_code || "";
-    const semesterType = item.semester_type || "";
+    const semester = item.semester_type || "";
 
     const searchText =
-      `${courseCode} ${courseName} ${instructorFirst} ${instructorLast} ${year} ${semesterType}`.toLowerCase();
+      `${courseCode} ${courseName} ${instructorFirst} ${instructorLast} ${academicYear} ${semester}`.toLowerCase();
 
     return searchText.includes(searchQuery.toLowerCase());
   });
@@ -155,7 +178,7 @@ function Admin_view_all_course_instructors() {
             autoClose: 5000,
           });
         } else {
-          let errorMessage =
+          const errorMessage =
             data.message || "Failed to delete course instructor";
           notifications.show({
             title: "Error",
@@ -201,6 +224,36 @@ function Admin_view_all_course_instructors() {
   const tableColumns = isAcadAdmin
     ? [...baseColumns, { key: "actions", label: "Actions" }]
     : baseColumns;
+
+  // Exports the rows on screen: both filters and the search apply.
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await downloadExcel({
+        columns: baseColumns,
+        rows: filteredData.map((item) => ({
+          ...item,
+          faculty: [item.faculty_first_name, item.faculty_last_name]
+            .filter(Boolean)
+            .join(" "),
+        })),
+        filename: [
+          "Course Instructors",
+          ...[year, semesterType].filter((value) => value !== ALL),
+        ].join(" "),
+      });
+    } catch {
+      notifications.show({
+        title: "Export failed",
+        message: "The Excel file could not be made. Please try again.",
+        color: "red",
+        autoClose: 4000,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const rows = filteredData.map((element, index) => {
     const baseCells = (
       <>
@@ -277,6 +330,7 @@ function Admin_view_all_course_instructors() {
           <Flex
             align="center"
             gap="md"
+            wrap="wrap"
             style={{ flex: 1, justifyContent: "flex-end" }}
           >
             <TextInput
@@ -285,6 +339,24 @@ function Admin_view_all_course_instructors() {
               onChange={(e) => setSearchQuery(e.target.value)}
               leftSection={<MagnifyingGlass size={16} />}
               style={{ minWidth: "300px", maxWidth: "400px" }}
+              size="sm"
+            />
+            <Select
+              aria-label="Academic Year"
+              data={yearOptions}
+              value={year}
+              onChange={setYear}
+              allowDeselect={false}
+              w={120}
+              size="sm"
+            />
+            <Select
+              aria-label="Semester Type"
+              data={withAll(SEMESTER_TYPES, "All semester types")}
+              value={semesterType}
+              onChange={setSemesterType}
+              allowDeselect={false}
+              w={175}
               size="sm"
             />
             {isAcadAdmin && (
@@ -299,6 +371,18 @@ function Admin_view_all_course_instructors() {
                 Add Course Instructor
               </Button>
             )}
+            <Button
+              variant="filled"
+              color="green"
+              radius="sm"
+              size="sm"
+              leftSection={<DownloadSimple size={16} />}
+              onClick={handleExport}
+              loading={exporting}
+              disabled={filteredData.length === 0}
+            >
+              Export
+            </Button>
           </Flex>
         </Flex>
         <hr />
