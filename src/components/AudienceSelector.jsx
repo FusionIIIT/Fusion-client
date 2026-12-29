@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
-  Select,
   MultiSelect,
-  SegmentedControl,
+  Chip,
   Input,
   Group,
   Loader,
@@ -14,164 +13,175 @@ import {
   IconX,
   IconWorld,
   IconUserCheck,
+  IconCertificate,
   IconSchool,
   IconBuilding,
   IconUsers,
 } from "@tabler/icons-react";
 import axios from "axios";
+import { useSelector } from "react-redux";
 import {
   announcementAudienceOptionsRoute,
   announcementSearchUsersRoute,
 } from "../routes/dashboardRoutes";
 import { listBatchesRoute } from "../routes/academicRoutes";
-
-function AudienceLabel({ icon: Icon, label }) {
-  return (
-    <Group gap={6} wrap="nowrap" justify="center">
-      <Icon size={16} />
-      <Text size="sm">{label}</Text>
-    </Group>
-  );
-}
-
-AudienceLabel.propTypes = {
-  icon: PropTypes.elementType.isRequired,
-  label: PropTypes.string.isRequired,
-};
+import { allowedProgrammeChoices } from "../ui/nav/roles";
+import { findTyped } from "./audience";
 
 export const AUDIENCE_TYPES = [
-  { value: "all", plainLabel: "Everyone", icon: IconWorld },
-  { value: "role", plainLabel: "Role", icon: IconUserCheck },
-  { value: "batch", plainLabel: "Batch", icon: IconSchool },
-  { value: "department", plainLabel: "Department", icon: IconBuilding },
-  { value: "individual", plainLabel: "Individuals", icon: IconUsers },
-].map((item) => ({
-  ...item,
-  label: <AudienceLabel icon={item.icon} label={item.plainLabel} />,
-}));
+  { value: "all", label: "Everyone", icon: IconWorld },
+  { value: "role", label: "Role", icon: IconUserCheck },
+  { value: "programme", label: "Programme", icon: IconCertificate },
+  { value: "batch", label: "Batch", icon: IconSchool },
+  { value: "department", label: "Department", icon: IconBuilding },
+  { value: "individual", label: "Individuals", icon: IconUsers },
+];
 
-export function defaultAudienceValue() {
-  return {
-    audienceType: "all",
-    targetRole: null,
-    targetDepartment: null,
-    targetBatch: null,
-    targetUsers: [],
-    summaryLabel: "Everyone",
-  };
-}
+const PROGRAMME_OPTIONS = [
+  { value: "UG", label: "UG" },
+  { value: "PG", label: "PG" },
+  { value: "PHD", label: "PhD" },
+];
 
-function AudienceSelector({ value, onChange, errors, onClearError }) {
+const FIELDS = {
+  role: { label: "Roles", placeholder: "Select roles" },
+  programme: { label: "Programmes", placeholder: "Select programmes" },
+  batch: { label: "Batches", placeholder: "Select batches" },
+  department: { label: "Departments", placeholder: "Select departments" },
+  individual: {
+    label: "Individuals",
+    placeholder: "Search by name, username or roll no.",
+  },
+};
+
+const headers = () => ({
+  Authorization: `Token ${localStorage.getItem("authToken")}`,
+});
+const toOptions = (items, label) =>
+  (items || []).map((item) => ({ value: String(item.id), label: item[label] }));
+const addNew = (options, more) => [
+  ...options,
+  ...more.filter((m) => !options.some((o) => o.value === m.value)),
+];
+
+const searchUsers = (query) =>
+  axios
+    .get(announcementSearchUsersRoute, {
+      params: { q: query },
+      headers: headers(),
+    })
+    .then(({ data }) => toOptions(data, "label"));
+
+function AudienceSelector({ value, onChange, error }) {
+  const role = useSelector((state) => state.user.role);
   const [initialLoading, setInitialLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
-  const [roleOptions, setRoleOptions] = useState([]);
-  const [departmentOptions, setDepartmentOptions] = useState([]);
-  const [batchOptions, setBatchOptions] = useState([]);
-  const [userOptions, setUserOptions] = useState([]);
+  const [options, setOptions] = useState({
+    programme: allowedProgrammeChoices(role, PROGRAMME_OPTIONS),
+    individual: [],
+  });
+  const [search, setSearch] = useState("");
+  const [notFound, setNotFound] = useState("");
   const [searchingUsers, setSearchingUsers] = useState(false);
   const userSearchDebounce = useRef(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    setInitialLoading(true);
     Promise.all([
-      axios.get(announcementAudienceOptionsRoute, {
-        headers: { Authorization: `Token ${token}` },
-      }),
-      axios.get(listBatchesRoute, {
-        headers: { Authorization: `Token ${token}` },
-      }),
+      axios.get(announcementAudienceOptionsRoute, { headers: headers() }),
+      axios.get(listBatchesRoute, { headers: headers() }),
     ])
-      .then(([optionsRes, batchesRes]) => {
-        setRoleOptions(
-          (optionsRes.data.roles || []).map((r) => ({
-            value: String(r.id),
-            label: r.name,
-          })),
-        );
-        setDepartmentOptions(
-          (optionsRes.data.departments || []).map((d) => ({
-            value: String(d.id),
-            label: d.name,
-          })),
-        );
-        setBatchOptions(
-          (batchesRes.data || []).map((b) => ({
-            value: String(b.id),
-            label: b.label,
-          })),
-        );
-      })
-      .catch(() => {
-        setFetchError("Could not load audience options. Please try again.");
-      })
+      .then(([optionsRes, batchesRes]) =>
+        setOptions((prev) => ({
+          ...prev,
+          role: toOptions(optionsRes.data.roles, "name"),
+          department: toOptions(optionsRes.data.departments, "name"),
+          batch: toOptions(batchesRes.data, "label"),
+        })),
+      )
+      .catch(() =>
+        setFetchError("Could not load audience options. Please try again."),
+      )
       .finally(() => setInitialLoading(false));
+    return () => clearTimeout(userSearchDebounce.current);
   }, []);
 
-  useEffect(
-    () => () => {
-      if (userSearchDebounce.current) clearTimeout(userSearchDebounce.current);
-    },
-    [],
-  );
+  const { audienceType, targets } = value;
 
-  const handleUserSearch = (query) => {
-    if (userSearchDebounce.current) clearTimeout(userSearchDebounce.current);
-    if (!query.trim()) return;
+  const choose = (nextTargets, known = options[audienceType]) =>
+    onChange({
+      audienceType,
+      targets: nextTargets,
+      summaryLabel: nextTargets
+        .map((target) => known.find((o) => o.value === target)?.label ?? target)
+        .join(", "),
+    });
+
+  const changeType = (type) => {
+    setSearch("");
+    setNotFound("");
+    onChange({
+      audienceType: type,
+      targets: [],
+      summaryLabel: type === "all" ? "Everyone" : "",
+    });
+  };
+
+  const addUserOptions = (users) =>
+    setOptions((prev) => ({
+      ...prev,
+      individual: addNew(prev.individual, users),
+    }));
+
+  // "CSE, ECE," picks both. A user is looked up on the server, so a pasted
+  // list of roll numbers works too.
+  const pickTyped = async (text) => {
+    const names = [
+      ...new Set(
+        text
+          .split(",")
+          .map((name) => name.trim())
+          .filter(Boolean),
+      ),
+    ];
+    let known = options[audienceType];
+    if (audienceType === "individual") {
+      setSearchingUsers(true);
+      try {
+        const results = await Promise.all(names.map(searchUsers));
+        known = addNew(known, results.flat());
+        addUserOptions(results.flat());
+      } catch {
+        setNotFound("Could not search for users. Please try again.");
+        return;
+      } finally {
+        setSearchingUsers(false);
+      }
+    }
+    const { found, missing } = findTyped(names, known);
+    if (found.length) choose([...new Set([...targets, ...found])], known);
+    // Not over something typed while users were being looked up.
+    setSearch((now) => (now === text ? missing.join(", ") : now));
+    setNotFound(missing.length ? `Not found: ${missing.join(", ")}` : "");
+  };
+
+  const handleSearch = (text) => {
+    setSearch(text);
+    setNotFound("");
+    clearTimeout(userSearchDebounce.current);
+    if (text.includes(",")) {
+      // A pasted list has no comma at its end; one being typed is picked at
+      // each comma.
+      pickTyped(text);
+      return;
+    }
+    if (audienceType !== "individual" || !text.trim()) return;
     userSearchDebounce.current = setTimeout(() => {
       setSearchingUsers(true);
-      const token = localStorage.getItem("authToken");
-      axios
-        .get(announcementSearchUsersRoute, {
-          params: { q: query },
-          headers: { Authorization: `Token ${token}` },
-        })
-        .then(({ data }) => {
-          setUserOptions((prev) => {
-            const merged = [...prev];
-            data.forEach((u) => {
-              const optValue = String(u.id);
-              if (!merged.some((m) => m.value === optValue)) {
-                merged.push({ value: optValue, label: u.label });
-              }
-            });
-            return merged;
-          });
-        })
+      searchUsers(text)
+        .then(addUserOptions)
         .catch(() => {})
         .finally(() => setSearchingUsers(false));
     }, 400);
-  };
-
-  const summaryFor = (audienceType, v) => {
-    switch (audienceType) {
-      case "all":
-        return "Everyone";
-      case "role":
-        return roleOptions.find((o) => o.value === v.targetRole)?.label ?? "—";
-      case "department":
-        return (
-          departmentOptions.find((o) => o.value === v.targetDepartment)
-            ?.label ?? "—"
-        );
-      case "batch":
-        return (
-          batchOptions.find((o) => o.value === v.targetBatch)?.label ?? "—"
-        );
-      case "individual":
-        return v.targetUsers.length
-          ? v.targetUsers
-              .map((id) => userOptions.find((o) => o.value === id)?.label ?? id)
-              .join(", ")
-          : "—";
-      default:
-        return "—";
-    }
-  };
-
-  const emitChange = (patch) => {
-    const next = { ...value, ...patch };
-    onChange({ ...next, summaryLabel: summaryFor(next.audienceType, next) });
   };
 
   if (initialLoading)
@@ -191,83 +201,47 @@ function AudienceSelector({ value, onChange, errors, onClearError }) {
       </Alert>
     );
 
+  const field = FIELDS[audienceType];
+
   return (
     <>
       <Input.Wrapper label="Audience" required>
-        <SegmentedControl
-          fullWidth
-          size="md"
-          radius="md"
-          color="#15ABFF"
-          data={AUDIENCE_TYPES}
-          value={value.audienceType}
-          onChange={(v) => emitChange({ audienceType: v })}
-        />
+        <Chip.Group value={audienceType} onChange={changeType}>
+          <Group gap="xs" my={4}>
+            {AUDIENCE_TYPES.map(({ value: type, label, icon: Icon }) => (
+              <Chip
+                key={type}
+                value={type}
+                radius="md"
+                icon={<Icon size={14} />}
+              >
+                {label}
+              </Chip>
+            ))}
+          </Group>
+        </Chip.Group>
       </Input.Wrapper>
 
-      {value.audienceType === "role" && (
-        <Select
-          label="Role"
-          placeholder="Select a role"
-          data={roleOptions}
-          value={value.targetRole}
-          onChange={(v) => {
-            emitChange({ targetRole: v });
-            onClearError?.("targetRole");
-          }}
-          error={errors.targetRole}
-          searchable
-          required
-        />
-      )}
-
-      {value.audienceType === "department" && (
-        <Select
-          label="Department"
-          placeholder="Select a department"
-          data={departmentOptions}
-          value={value.targetDepartment}
-          onChange={(v) => {
-            emitChange({ targetDepartment: v });
-            onClearError?.("targetDepartment");
-          }}
-          error={errors.targetDepartment}
-          searchable
-          required
-        />
-      )}
-
-      {value.audienceType === "batch" && (
-        <Select
-          label="Batch"
-          placeholder="Select a batch"
-          data={batchOptions}
-          value={value.targetBatch}
-          onChange={(v) => {
-            emitChange({ targetBatch: v });
-            onClearError?.("targetBatch");
-          }}
-          error={errors.targetBatch}
-          searchable
-          required
-        />
-      )}
-
-      {value.audienceType === "individual" && (
+      {field && (
         <MultiSelect
-          label="Individuals"
-          placeholder="Search by name, username or roll no."
-          data={userOptions}
-          value={value.targetUsers}
-          onChange={(v) => {
-            emitChange({ targetUsers: v });
-            onClearError?.("targetUsers");
-          }}
-          onSearchChange={handleUserSearch}
-          error={errors.targetUsers}
+          key={audienceType}
+          label={field.label}
+          description="Choose one or more, or type names separated by commas."
+          placeholder={targets.length ? "" : field.placeholder}
+          data={options[audienceType]}
+          value={targets}
+          onChange={(next) => choose(next)}
+          searchValue={search}
+          onSearchChange={handleSearch}
+          error={notFound || error}
           searchable
+          hidePickedOptions
           rightSection={searchingUsers ? <Loader size="xs" /> : null}
-          nothingFoundMessage="Type to search for users"
+          nothingFoundMessage={
+            audienceType === "individual"
+              ? "Type to search for users"
+              : "Nothing found"
+          }
           required
         />
       )}
@@ -278,24 +252,14 @@ function AudienceSelector({ value, onChange, errors, onClearError }) {
 AudienceSelector.propTypes = {
   value: PropTypes.shape({
     audienceType: PropTypes.string.isRequired,
-    targetRole: PropTypes.string,
-    targetDepartment: PropTypes.string,
-    targetBatch: PropTypes.string,
-    targetUsers: PropTypes.arrayOf(PropTypes.string),
+    targets: PropTypes.arrayOf(PropTypes.string).isRequired,
   }).isRequired,
   onChange: PropTypes.func.isRequired,
-  errors: PropTypes.shape({
-    targetRole: PropTypes.string,
-    targetDepartment: PropTypes.string,
-    targetBatch: PropTypes.string,
-    targetUsers: PropTypes.string,
-  }),
-  onClearError: PropTypes.func,
+  error: PropTypes.string,
 };
 
 AudienceSelector.defaultProps = {
-  errors: {},
-  onClearError: undefined,
+  error: null,
 };
 
 export default AudienceSelector;

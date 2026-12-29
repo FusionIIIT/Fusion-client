@@ -69,7 +69,8 @@ describe("FeedbackStatus", () => {
   it("opens on the server's term with every other filter on All", async () => {
     await renderPage();
     expect(axios.get.mock.calls[0][0]).toBe(feedbackStatusRoute);
-    expect(select("Academic Year")).toHaveValue("2025-26");
+    // A Select shows a new value one render after the table does.
+    await waitFor(() => expect(select("Academic Year")).toHaveValue("2025-26"));
     expect(select("Semester Type")).toHaveValue("Odd Semester");
     expect(select("Programme Type")).toHaveValue("All programmes");
     expect(select("Status")).toHaveValue("All");
@@ -107,7 +108,9 @@ describe("FeedbackStatus", () => {
       session: "2024-25",
       semester_type: "Odd Semester",
     });
-    expect(select("Programme Type")).toHaveValue("All programmes");
+    await waitFor(() =>
+      expect(select("Programme Type")).toHaveValue("All programmes"),
+    );
   });
 
   it("exports the students shown, named after the filters", async () => {

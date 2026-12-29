@@ -9,6 +9,7 @@ import {
   Loader,
   FileInput,
 } from "@mantine/core";
+import { showNotification } from "@mantine/notifications";
 import axios from "axios";
 import { IconUpload } from "@tabler/icons-react";
 import {
@@ -20,14 +21,23 @@ import {
   exportCalendarRoute,
   importCalendarRoute,
 } from "../../routes/academicRoutes";
-import AudienceSelector, {
+import AudienceSelector from "../../components/AudienceSelector";
+import {
+  audienceError,
+  audiencePayload,
   defaultAudienceValue,
-} from "../../components/AudienceSelector.jsx";
+} from "../../components/audience";
 import FusionTable from "../../components/FusionTable";
 import RowActions from "../../components/RowActions";
 import { formatWhen } from "../../lib/datetime";
 
 const COLUMNS = ["Event", "Starts", "Ends", "Actions"];
+
+// Shown over the page and any open dialog, so neither result goes unseen.
+const showSuccess = (message) =>
+  showNotification({ title: "Success", message, color: "green" });
+const showFailure = (message) =>
+  showNotification({ title: "Error", message, color: "red", autoClose: 6000 });
 
 function AcademicCalendar() {
   const [events, setEvents] = useState([]);
@@ -111,7 +121,7 @@ function AcademicCalendar() {
       !editingEvent?.from_date ||
       !editingEvent?.to_date
     ) {
-      return setError("Please fill all fields");
+      return showFailure("Please fill all fields");
     }
     setProcessing(true);
     try {
@@ -128,9 +138,10 @@ function AcademicCalendar() {
         { headers: { Authorization: `Token ${token}` } },
       );
       setEditingEvent(null);
+      showSuccess(`"${editingEvent.description.trim()}" updated`);
       setRefreshTrigger((t) => t + 1);
     } catch {
-      setError("Failed to update event");
+      showFailure("Failed to update event");
     } finally {
       setProcessing(false);
     }
@@ -139,23 +150,10 @@ function AcademicCalendar() {
   // Create new event
   const handleAddEvent = async () => {
     if (!newEvent.description || !newEvent.from_date || !newEvent.to_date) {
-      return setError("Please fill all fields");
+      return showFailure("Please fill all fields");
     }
-    if (audience.audienceType === "role" && !audience.targetRole) {
-      return setError("Please select a role for the audience");
-    }
-    if (audience.audienceType === "department" && !audience.targetDepartment) {
-      return setError("Please select a department for the audience");
-    }
-    if (audience.audienceType === "batch" && !audience.targetBatch) {
-      return setError("Please select a batch for the audience");
-    }
-    if (
-      audience.audienceType === "individual" &&
-      audience.targetUsers.length === 0
-    ) {
-      return setError("Please select at least one user for the audience");
-    }
+    const missingAudience = audienceError(audience);
+    if (missingAudience) return showFailure(missingAudience);
     setProcessing(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -167,24 +165,15 @@ function AcademicCalendar() {
           to_date: newEvent.to_date.toISOString().slice(0, 10),
           from_time: newEvent.from_time || null,
           to_time: newEvent.to_time || null,
-          audience_type: audience.audienceType,
-          target_role:
-            audience.audienceType === "role" ? audience.targetRole : null,
-          target_department:
-            audience.audienceType === "department"
-              ? audience.targetDepartment
-              : null,
-          target_batch:
-            audience.audienceType === "batch" ? audience.targetBatch : null,
-          target_users:
-            audience.audienceType === "individual" ? audience.targetUsers : [],
+          ...audiencePayload(audience),
         },
         { headers: { Authorization: `Token ${token}` } },
       );
       setAddModalOpen(false);
+      showSuccess(`"${newEvent.description.trim()}" added to the calendar`);
       setRefreshTrigger((t) => t + 1);
     } catch {
-      setError("Failed to create event");
+      showFailure("Failed to create event");
     } finally {
       setProcessing(false);
     }
@@ -199,9 +188,10 @@ function AcademicCalendar() {
         headers: { Authorization: `Token ${token}` },
         data: { id: ev.id },
       });
+      showSuccess(`"${ev.description}" deleted`);
       setRefreshTrigger((t) => t + 1);
     } catch {
-      setError("Failed to delete event");
+      showFailure("Failed to delete event");
     } finally {
       setProcessing(false);
     }
@@ -215,9 +205,10 @@ function AcademicCalendar() {
       await axios.delete(clearCalendarRoute, {
         headers: { Authorization: `Token ${token}` },
       });
+      showSuccess("Calendar cleared");
       setRefreshTrigger((t) => t + 1);
     } catch {
-      setError("Failed to clear calendar");
+      showFailure("Failed to clear calendar");
     } finally {
       setProcessing(false);
     }
@@ -238,7 +229,7 @@ function AcademicCalendar() {
       a.download = "calendar.xlsx";
       a.click();
     } catch {
-      setError("Failed to export excel");
+      showFailure("Failed to export excel");
     } finally {
       setProcessing(false);
     }
@@ -258,11 +249,12 @@ function AcademicCalendar() {
           "Content-Type": "multipart/form-data",
         },
       });
-      setFile(null);
+      showSuccess("Events imported");
       setRefreshTrigger((t) => t + 1);
     } catch {
-      setError("Failed to import excel");
+      showFailure("Failed to import excel");
     } finally {
+      setFile(null);
       setProcessing(false);
     }
   };

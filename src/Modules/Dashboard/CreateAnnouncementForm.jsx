@@ -17,8 +17,12 @@ import axios from "axios";
 import { createAnnouncementRoute } from "../../routes/dashboardRoutes";
 import AudienceSelector, {
   AUDIENCE_TYPES,
+} from "../../components/AudienceSelector";
+import {
+  audienceError,
+  audiencePayload,
   defaultAudienceValue,
-} from "../../components/AudienceSelector.jsx";
+} from "../../components/audience";
 
 function CreateAnnouncementForm() {
   const [submitting, setSubmitting] = useState(false);
@@ -40,17 +44,8 @@ function CreateAnnouncementForm() {
     const errors = {};
     if (!title.trim()) errors.title = "Title is required";
     if (!message.trim()) errors.message = "Message is required";
-    if (audience.audienceType === "role" && !audience.targetRole)
-      errors.targetRole = "Please select a role";
-    if (audience.audienceType === "department" && !audience.targetDepartment)
-      errors.targetDepartment = "Please select a department";
-    if (audience.audienceType === "batch" && !audience.targetBatch)
-      errors.targetBatch = "Please select a batch";
-    if (
-      audience.audienceType === "individual" &&
-      audience.targetUsers.length === 0
-    )
-      errors.targetUsers = "Please select at least one user";
+    const missingAudience = audienceError(audience);
+    if (missingAudience) errors.audience = missingAudience;
     if (Object.keys(errors).length) {
       setFieldErrors(errors);
       return;
@@ -68,17 +63,7 @@ function CreateAnnouncementForm() {
         {
           title,
           message,
-          audience_type: audience.audienceType,
-          target_role:
-            audience.audienceType === "role" ? audience.targetRole : null,
-          target_department:
-            audience.audienceType === "department"
-              ? audience.targetDepartment
-              : null,
-          target_batch:
-            audience.audienceType === "batch" ? audience.targetBatch : null,
-          target_users:
-            audience.audienceType === "individual" ? audience.targetUsers : [],
+          ...audiencePayload(audience),
         },
         { headers: { Authorization: `Token ${token}` } },
       );
@@ -167,11 +152,11 @@ function CreateAnnouncementForm() {
         <Stack gap="md">
           <AudienceSelector
             value={audience}
-            onChange={setAudience}
-            errors={fieldErrors}
-            onClearError={(field) =>
-              setFieldErrors((prev) => ({ ...prev, [field]: null }))
-            }
+            onChange={(next) => {
+              setAudience(next);
+              setFieldErrors((prev) => ({ ...prev, audience: null }));
+            }}
+            error={fieldErrors.audience}
           />
 
           <TextInput

@@ -99,7 +99,8 @@ function resolveNotificationPath(notification) {
 
 function resolveNotificationRoles(notification) {
   const tagged = notification?.data?.role;
-  if (typeof tagged === "string" && tagged.trim()) return [tagged];
+  // One role, or a list of them.
+  if (tagged?.length) return [].concat(tagged);
   const moduleName = notification?.data?.module;
   return MODULE_TARGET_ROLES[moduleName] || [];
 }
