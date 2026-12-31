@@ -14,6 +14,7 @@ const COLUMNS = [
   { key: "branch", label: "Branch" },
   { key: "batch", label: "Batch" },
   { key: "programme", label: "Programme" },
+  { key: "semester", label: "Semester" },
   { key: "course_slot", label: "Course Slot" },
   { key: "course_code", label: "Course Code" },
   { key: "course_name", label: "Course Name" },
