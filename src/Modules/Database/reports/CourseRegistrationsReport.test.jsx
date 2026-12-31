@@ -90,6 +90,42 @@ describe("CourseRegistrationsReport", () => {
     );
   });
 
+  it("shows the semester of each registration", async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        count: 1,
+        students: 1,
+        credits: 2,
+        rows: [
+          {
+            roll_no: "22BCS001",
+            student_name: "ASHA RAO",
+            branch: "CSE",
+            batch: 2022,
+            programme: "B.Tech",
+            semester: 8,
+            course_slot: "SW11",
+            course_code: "SW90h",
+            course_name: "Ethical Hacking",
+            course_credit: 2,
+            registration_type: "Regular",
+          },
+        ],
+      },
+    });
+    choose("Session", "2026-27");
+    choose("Semester Type", "Even Semester");
+    fireEvent.click(fetchButton());
+
+    const cells = (await screen.findByText("22BCS001"))
+      .closest("tr")
+      .querySelectorAll("td");
+    const headers = [...document.querySelectorAll("th")].map((th) =>
+      th.textContent.trim(),
+    );
+    expect(cells[headers.indexOf("Semester")]).toHaveTextContent("8");
+  });
+
   it("sends the optional batch, programme and programme batch", () => {
     choose("Session", "2026-27");
     choose("Semester Type", "Even Semester");
